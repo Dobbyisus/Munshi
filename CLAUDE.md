@@ -4,6 +4,18 @@ This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two pe
 
 - Design: @README.md
 - Build steps, their status, and decisions made: @TASKS.md
+- What changed and why, newest first: @CHANGES.md
+
+## At the start of a session
+
+When your user sends their first message, first catch them up. Do this once per session:
+
+1. Run `git fetch`, then `git status -sb`. If their branch is behind, tell them. Pull only if they say yes.
+2. Find their last commit: `git log --all -1 --format="%h %ad %s" --author="$(git config user.email)"`
+3. In `CHANGES.md`, find the entries after that commit. On GitHub's newest version: `git show origin/main:CHANGES.md`
+4. Tell them in a few plain sentences what changed since they last worked, why, and what it means for their part. Then do what they asked.
+
+If nothing changed, say so in one line. If they have no commits yet, give them the whole story briefly.
 
 ## Before you start
 
@@ -23,6 +35,7 @@ This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two pe
 ## When you finish a piece
 
 - Tick its boxes and update its status in `TASKS.md` in the same branch.
+- Add an entry at the top of `CHANGES.md`: what changed, why, and what it means for the other person.
 - If you added or changed how to run something, update "How to run" below.
 - Commit, push or open a pull request only when your user asks. The other person reviews before merging.
 

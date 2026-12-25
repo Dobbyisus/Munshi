@@ -1,0 +1,45 @@
+# What changed, and why
+
+The story of the project, newest first. Claude reads this at the start of a session and tells its user what is new since they last worked. `TASKS.md` has the current state, and git has every detail.
+
+**Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
+
+## 25 Dec 2026, 20:43: Gemma 4 picks the steps (`becc465`)
+
+- **What:** Gemma 4, through Sarvam's Token Factory, now chooses each step instead of Sarvam 105B. 105B writes the closing message. Munshi also remembers the text it last saw in every window.
+- **Why:** 105B thought for seconds at a time and sometimes got lost. We ran the same requests live with both, and Gemma was faster and made no wasted steps. The memory fix came from a bug: an answer from Calculator was lost on the way to Notepad.
+- **Trade-off:** it costs about twice as much a step, and less of the thinking is Sarvam's own. To switch back, change `STEP_MODEL` in `munshi/sarvam.py`.
+
+## 25 Dec 2026, 20:19: A faster loop (`8416b40`)
+
+- **What:** Prism checks after every step whether anything is left to do. The model can click several items in one step, and it sees the screen after a failed step too.
+- **Why:** 105B often finished a task, then thought for up to 9 seconds about whether it was done. Prism needs about 0.1 seconds. A sum in Calculator went from 30 to 14 seconds.
+
+## 25 Dec 2026, 19:46: Look up (`2b5ded1`)
+
+- **What:** three new tools in `munshi/lookup.py`: today's news, web search and reading a web page.
+- **Why:** the model doesn't know today's news, and the screen gave too little text of a web page. We used feedparser, Trafilatura and ddgs because they are light and need no server. Code fills in the source names, so the model can't make one up.
+
+## 25 Dec 2026, 19:29: The floating button is on `main` (`61d292c`)
+
+- **What:** `feature/listen` was merged, with the floating flower button. One section of `TASKS.md` clashed, and both sides were kept.
+- **Still to do:** the button has only been tested on a Mac. The microphone and Sarvam worked on Windows through the earlier window.
+
+## 25 Dec 2026, 19:27: One general loop (`7cd89a5`)
+
+- **What:** Munshi works out the steps itself: the model picks one tool, code checks that it is safe, the tool runs, and the model sees the result. It is in `munshi/agent.py` and `munshi/tools.py`.
+- **Why:** the first plan had fixed steps for each demo. That felt hardcoded, and Munshi should handle requests we didn't plan for. The two demos are now a news summary and a WhatsApp invitation, and neither has code of its own.
+- **Safety stays in code:** paying and deleting are blocked, sending asks first, and Munshi reads only windows it opened. Chat apps are off limits for now.
+- **What we learned:** with `tool_choice` set to `required`, 105B does no thinking at all. In one long conversation it copied itself and got stuck, so every step is now a fresh question.
+
+**For whoever connects the voice button:** the loop starts with `agent.run(request, language)` from `munshi/agent.py`. `on_heard` already gives both, as `heard.text` and `heard.language`. The language can be `None`, so fall back to `hi-IN`. Run it in the background, or the button freezes until the task is done. It needs Windows.
+
+## 25 Dec 2026, 17:51 to 18:39: Listen (`d16ee11` to `f0bffca`)
+
+- **What:** the microphone, speech to English with Saaras, the user's language, and the floating button, with automatic checks.
+- **Why:** everything starts with the user speaking. Knowing the language lets Munshi answer in it.
+
+## 25 Dec 2026, 16:06: Text is pasted, not typed (`007396f`)
+
+- **What:** localdive reads the screen and controls the mouse and keyboard. `munshi/hands.py` pastes text instead of typing it.
+- **Why:** typing garbled every line in Notepad: 0 of 15 came out right. Pasting got 26 of 26, in English, Hinglish and Hindi.
