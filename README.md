@@ -6,7 +6,7 @@ A munshi was the person you went to when something needed reading, writing or so
 
 > **Status:** in progress. Three pieces work so far:
 >
-> - **Listen:** press the Bolo button, speak in Hindi or Hinglish, and see it in English. Tested on a Mac, not on Windows yet.
+> - **Listen:** press the floating Bolo button, speak in Hindi or Hinglish, and see it in English. The voice part works on Mac and Windows. The floating button is tested on a Mac only.
 > - **Writing text:** Munshi can write English, Hinglish and Hindi in Notepad on Windows.
 > - **General loop:** from a typed request, Munshi works out the steps itself. Notepad, Calculator and Settings work on Windows. Websites don't yet.
 >

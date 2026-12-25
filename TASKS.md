@@ -100,14 +100,16 @@ Neither has code of its own. Both run through the general loop in block 8, like 
 Voice in, English text out.
 
 - [x] Record from the microphone, in `munshi/listen.py`. Tested on a Mac, not on Windows yet
-- [x] Large "Bolo" button that starts and stops the recording, in `munshi/window.py`. The Plan block connects through `on_heard`
+- [x] Floating "Bolo" button that starts and stops the recording, in `munshi/window.py`. There is no full window. The Plan block connects through `on_heard`
 - [x] Send the recording to Saaras v4 in `translate` mode, at most 30 seconds per request
 - [x] Keep the user's language too, because the notes need it. Saaras returns it, such as `hi-IN`
 - [x] Test with a real person speaking Hindi or Hinglish. Tried once through the window on a Mac, and it worked
 - [x] Show the text on screen so the user can see what was heard
 - [x] Automatic checks that need no microphone or credits, in `tests/listen_checks.py`
 - [x] Five everyday sentences in a real voice, on a Mac. All five came out right, including dish names and amounts
-- [ ] Test the microphone, Sarvam and the window on Windows
+- [x] Test the microphone and Sarvam on Windows. Worked on 25 Dec, through the earlier window
+- [ ] Test the floating button on Windows
+- [ ] On Windows, check that the area around the flower is see-through, and that clicking it leaves the typing cursor in Notepad
 
 **Done when:** a spoken Hindi or Hinglish request appears as correct English text.
 
@@ -247,7 +249,7 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 - [x] Safety rules run in code before every action, whatever 105B says
 - [x] Remember small facts for later steps. The list of steps so far does this
 - [ ] Connect the voice button, through `on_heard`. Run the loop in the background, or the button freezes
-- [ ] Make sure the Bolo window, which stays on top, never covers what Munshi needs to click
+- [ ] Make sure the floating button, which stays on top, never covers what Munshi needs to click
 - [ ] Side panel showing the steps, the current action and Prism's score
 
 **Done when:** three different tasks run from voice to reply without help. Three work from typed text so far.

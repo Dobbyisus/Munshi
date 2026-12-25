@@ -1,5 +1,6 @@
-"""Munshi's window: one big Bolo button, and the text of what was heard.
+"""Munshi's floating button: a marigold with a small speech bubble under it.
 
+Click it to speak, click again to finish. Drag it to move it. Right-click to close it.
 Run it from the project folder:
 
     .venv/bin/python -m munshi.window         (Mac)
@@ -7,7 +8,9 @@ Run it from the project folder:
 """
 
 import logging
+import math
 import queue
+import sys
 import threading
 import tkinter as tk
 from tkinter import font
@@ -16,64 +19,203 @@ import sounddevice as sd
 
 from munshi.listen import ListenError, Recorder, to_english
 
-# What the button says and its colour in each state.
 READY, LISTENING, THINKING = "ready", "listening", "thinking"
-BUTTON = {
-    READY: ("Bolo", "#1F7A4D"),
-    LISTENING: ("Sun raha hoon…", "#C62828"),
-    THINKING: ("Samajh raha hoon…", "#5F6368"),
+BUBBLE = {READY: "Bolo", LISTENING: "Sun raha hoon…", THINKING: "Samajh raha hoon…"}
+# Flower colours in each state: outer petals, inner petals, middle.
+PETALS = {
+    READY: ("#F57C00", "#FF9800", "#E65100"),
+    LISTENING: ("#D32F2F", "#EF5350", "#B71C1C"),
+    THINKING: ("#757575", "#9E9E9E", "#424242"),
 }
-HINT = {
-    READY: "Button dabaiye aur boliye",
-    LISTENING: "Bol lene ke baad phir se dabaiye",
-    THINKING: "Ek second…",
-}
+DARK, RED, WHITE = "#202124", "#C62828", "#FFFFFF"
+
+# Sizes in pixels, before allowing for the screen's zoom.
+WIDTH = 300
+FLOWER = 32  # from the middle of the flower to the edge of its petals
+FLOWER_Y = 38  # how far down the middle of the flower is
+BUBBLE_TOP = 80
+TEXT_SIZE = 17
+EDGE = 24  # gap from the edge of the screen
+
 CHECK_EVERY = 100  # milliseconds
+FRAME = 50  # milliseconds between pictures while the flower moves
+IS_WINDOWS = sys.platform == "win32"
 
 
-class BoloWindow:
+class MunshiButton:
     """on_heard is called with what the user said. The Plan block will connect here."""
 
     def __init__(self, on_heard=None):
         self.on_heard = on_heard
         self.recorder = Recorder()
         self.answers = queue.Queue()  # how the background work hands its answer back
+        self.hide_timer = None
+        self.moves = 0  # counts pictures, to make the flower move
+        self.drag_from = None
 
+        if IS_WINDOWS:
+            use_sharp_pixels()
         self.root = tk.Tk()
         self.root.title("Munshi")
-        self.root.geometry("560x560")
-        self.root.minsize(420, 480)
-        self.root.configure(bg="white")
-        self.root.attributes("-topmost", True)  # stay above other windows, so it's easy to find
-        self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self.zoom = self.root.winfo_fpixels("1i") / 96 if IS_WINDOWS else 1
+        self.font = (font.nametofont("TkDefaultFont").actual("family"), -self.size(TEXT_SIZE), "bold")
 
-        # A label, not a tk.Button, because a Mac ignores the colour of a tk.Button.
-        family = font.nametofont("TkDefaultFont").actual("family")
-        self.button = tk.Label(self.root, fg="white", font=(family, 36, "bold"), pady=50, cursor="hand2")
-        self.button.pack(fill="x", padx=30, pady=(30, 10))
-        self.button.bind("<Button-1>", self.press)
-        self.root.bind("<space>", self.press)
+        self.root.overrideredirect(True)  # no title bar or frame
+        self.root.attributes("-topmost", True)  # stay above other windows
+        self.canvas = tk.Canvas(self.root, bg=self.make_see_through(), highlightthickness=0, cursor="hand2")
+        self.canvas.pack(fill="both", expand=True)
+        self.x = self.root.winfo_screenwidth() - self.size(WIDTH) - self.size(EDGE)
+        self.y = self.size(EDGE + 20)
 
-        self.hint = tk.Label(self.root, bg="white", fg="#5F6368", font=(family, 18))
-        self.hint.pack()
-        self.message = tk.Label(self.root, bg="white", font=(family, 24), justify="left")
-        self.message.pack(expand=True, fill="both", padx=30, pady=20)
-        # Keep long text inside the window when its size changes.
-        self.message.bind("<Configure>", lambda e: self.message.configure(wraplength=e.width - 10))
+        self.canvas.bind("<ButtonPress-1>", self.mouse_down)
+        self.canvas.bind("<B1-Motion>", self.mouse_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.mouse_up)
+        self.menu = tk.Menu(self.root, tearoff=False)
+        self.menu.add_command(label="Munshi band karo", command=self.close)
+        for right_click in ("<Button-2>", "<Button-3>"):  # Mac and Windows number it differently
+            self.canvas.bind(right_click, lambda e: self.menu.tk_popup(e.x_root, e.y_root))
 
         self.show(READY)
+        if IS_WINDOWS:
+            self.root.update_idletasks()
+            never_take_the_keyboard(int(self.root.wm_frame(), 16))
 
-    def show(self, state, message="", colour="#202124"):
+    def size(self, pixels):
+        return round(pixels * self.zoom)
+
+    def make_see_through(self):
+        """Hide the window's background. Returns the colour that is invisible."""
+        if IS_WINDOWS:
+            invisible = "#010203"  # any colour we never draw with
+            self.root.attributes("-transparentcolor", invisible)
+        else:
+            invisible = "systemTransparent"
+            self.root.attributes("-transparent", True)
+        self.root.configure(bg=invisible)
+        return invisible
+
+    # ---- What the user sees ----
+
+    def show(self, state, message="", colour=DARK):
+        """Change the state. A message replaces the usual bubble text for a while."""
+        if self.hide_timer:
+            self.root.after_cancel(self.hide_timer)
+            self.hide_timer = None
+        was_moving = getattr(self, "state", READY) != READY
         self.state = state
-        text, background = BUTTON[state]
-        self.button.configure(text=text, bg=background)
-        self.hint.configure(text=HINT[state])
-        self.message.configure(text=message, fg=colour)
+        self.message = message
+        self.draw_bubble(message or BUBBLE[state], colour)
+        self.draw_flower()
+        if message:
+            seconds = 5 + len(message.split()) * 0.4  # longer text stays longer
+            self.hide_timer = self.root.after(int(seconds * 1000), lambda: self.show(READY))
+        if state != READY and not was_moving:
+            self.root.after(FRAME, self.move_flower)
 
     def show_problem(self, message):
-        self.show(READY, message, colour="#C62828")
+        self.show(READY, message, colour=RED)
 
-    def press(self, event=None):
+    def draw_bubble(self, text, colour):
+        self.canvas.delete("bubble")
+        pad, middle, top = self.size(16), self.size(WIDTH) // 2, self.size(BUBBLE_TOP)
+        stop = self.size(28) if self.state == LISTENING else 0  # room for the stop sign
+        words = self.canvas.create_text(
+            middle - stop // 2, top + pad * 0.7, text=text, fill=colour, font=self.font,
+            width=self.size(WIDTH) - 2 * pad - 4, anchor="n", justify="center", tags="bubble",
+        )
+        left, upper, right, lower = self.canvas.bbox(words)
+        box = (left - pad, upper - pad * 0.7, right + pad + stop, lower + pad * 0.7)
+        self.round_box(*box, radius=self.size(20))
+        self.canvas.tag_raise(words)
+        if stop:
+            x, y, r = right + stop * 0.75, (upper + lower) / 2, self.size(12)
+            self.canvas.create_oval(x - r, y - r, x + r, y + r, fill=DARK, outline="", tags="bubble")
+            r = self.size(4)
+            self.canvas.create_rectangle(x - r, y - r, x + r, y + r, fill=WHITE, outline="", tags="bubble")
+        self.place(int(box[3]) + 4)
+
+    def round_box(self, x1, y1, x2, y2, radius):
+        """A white box with round corners: four corner circles, joined by straight sides."""
+        r = min(radius, (y2 - y1) / 2)
+        for colour, grow in (("#DADCE0", 1), (WHITE, 0)):  # a thin grey edge, then the white box
+            left, top, right, bottom = x1 - grow, y1 - grow, x2 + grow, y2 + grow
+            c = r + grow
+            for x in (left, right - 2 * c):
+                for y in (top, bottom - 2 * c):
+                    self.canvas.create_oval(x, y, x + 2 * c, y + 2 * c, fill=colour, outline="", tags="bubble")
+            self.canvas.create_rectangle(left + c, top, right - c, bottom, fill=colour, outline="", tags="bubble")
+            self.canvas.create_rectangle(left, top + c, right, bottom - c, fill=colour, outline="", tags="bubble")
+
+    def place(self, height):
+        """Fit the window to the bubble, and keep all of it on the screen."""
+        lowest = self.root.winfo_screenheight() - height
+        y = max(0, min(self.y, lowest))
+        self.root.geometry(f"{self.size(WIDTH)}x{height}+{self.x}+{y}")
+
+    def draw_flower(self):
+        self.canvas.delete("flower")
+        outer, inner, centre = PETALS[self.state]
+        x, y, r = self.size(WIDTH) / 2, self.size(FLOWER_Y), self.size(FLOWER)
+        if self.state == LISTENING:
+            r *= 1 + 0.08 * math.sin(self.moves / 4)  # gently grow and shrink
+
+        def circle(cx, cy, radius, colour):
+            self.canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius,
+                                    fill=colour, outline="", tags="flower")
+
+        for petals, distance, radius, colour in ((12, 0.76, 0.24, outer), (10, 0.52, 0.22, inner)):
+            circle(x, y, r * distance, colour)
+            for n in range(petals):
+                angle = 2 * math.pi * n / petals
+                circle(x + r * distance * math.cos(angle), y + r * distance * math.sin(angle), r * radius, colour)
+        circle(x, y, r * 0.48, centre)
+
+        if self.state == THINKING:
+            for n in (-1, 0, 1):  # three dots that hop one after another
+                hop = max(0, math.sin(self.moves / 3 - n - 1)) * r * 0.12
+                circle(x + n * r * 0.24, y - hop, r * 0.08, WHITE)
+        else:
+            self.draw_microphone(x, y, r * 0.3)
+
+    def draw_microphone(self, x, y, s):
+        line = dict(fill=WHITE, capstyle="round", tags="flower")
+        self.canvas.create_line(x, y - s * 0.6, x, y - s * 0.05, width=s * 0.62, **line)
+        self.canvas.create_arc(x - s * 0.6, y - s * 0.65, x + s * 0.6, y + s * 0.5, start=180, extent=180,
+                               style="arc", outline=WHITE, width=s * 0.16, tags="flower")
+        self.canvas.create_line(x, y + s * 0.5, x, y + s * 0.85, width=s * 0.16, **line)
+
+    def move_flower(self):
+        if self.state == READY:
+            return
+        self.moves += 1
+        self.draw_flower()
+        self.root.after(FRAME, self.move_flower)
+
+    # ---- Clicking and dragging ----
+
+    def mouse_down(self, event):
+        self.drag_from = (event.x_root, event.y_root, self.root.winfo_x(), self.root.winfo_y())
+        self.dragged = False
+
+    def mouse_drag(self, event):
+        if not self.drag_from:
+            return
+        start_x, start_y, window_x, window_y = self.drag_from
+        right, down = event.x_root - start_x, event.y_root - start_y
+        if abs(right) + abs(down) > self.size(8):  # a shaky click is still a click
+            self.dragged = True
+        if self.dragged:
+            self.x, self.y = max(0, window_x + right), max(0, window_y + down)
+            self.root.geometry(f"+{self.x}+{self.y}")
+
+    def mouse_up(self, event):
+        if self.drag_from and not self.dragged:
+            self.press()
+        self.drag_from = None
+
+    # ---- Listening ----
+
+    def press(self):
         if self.state == READY:
             self.start_listening()
         elif self.state == LISTENING:
@@ -104,7 +246,7 @@ class BoloWindow:
             self.show_problem("Microphone band ho gaya. Phir se boliye.")
             return
         self.show(THINKING)
-        # Ask Sarvam in the background, so the window doesn't freeze while it waits.
+        # Ask Sarvam in the background, so the button doesn't freeze while it waits.
         threading.Thread(target=self.ask_sarvam, args=(recording,), daemon=True).start()
         self.root.after(CHECK_EVERY, self.check_answer)
 
@@ -127,7 +269,7 @@ class BoloWindow:
         if isinstance(answer, ListenError):
             self.show_problem(str(answer))
             return
-        self.show(READY, f"Aapne kaha:\n{answer.text}")
+        self.show(READY, answer.text)
         if self.on_heard:
             self.on_heard(answer)
 
@@ -143,5 +285,32 @@ class BoloWindow:
         self.root.mainloop()
 
 
+# ---- Windows only ----
+
+
+def use_sharp_pixels():
+    """Without this, Windows stretches the button and it looks blurry on zoomed screens."""
+    import ctypes
+
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (AttributeError, OSError):
+        pass  # very old Windows: it still works, just less sharp
+
+
+def never_take_the_keyboard(window):
+    """Clicking Munshi must not take over from the app in use, such as Notepad.
+    Otherwise Munshi would later type into itself."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    get_style, set_style = user32.GetWindowLongW, user32.SetWindowLongW
+    get_style.argtypes = (wintypes.HWND, ctypes.c_int)
+    set_style.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LONG)
+    extended_style, no_activate = -20, 0x08000000
+    set_style(window, extended_style, get_style(window, extended_style) | no_activate)
+
+
 if __name__ == "__main__":
-    BoloWindow().run()
+    MunshiButton().run()
