@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Voice recordings and logs, which can hold private speech or screen text
+recordings/
+*.wav
+*.log
+
+# Personal Claude Code files
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Windows and editors
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

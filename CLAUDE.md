@@ -1,0 +1,46 @@
+# Instructions for Claude
+
+This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two people work on this repo, each with their own Claude. You can't see the other person's chats, so anything both sides need to know goes in these files.
+
+- Design: @README.md
+- Build steps, their status, and decisions made: @TASKS.md
+
+## Before you start
+
+- Don't write assistant code until your user asks for it.
+- `TASKS.md` has one section per block of the architecture. Nobody is assigned yet, so don't assign blocks or assume one is yours. Ask your user which block to work on.
+- Check the block's status and what it needs first. If it is already `doing`, tell your user before touching it.
+- Ask about anything unclear before writing code.
+- The technical notes in `README.md` can go out of date. Check Sarvam's docs and localdive's code before relying on them. If they disagree with the README, trust them and update the README.
+
+## While you work
+
+- One small piece at a time, on its own branch, never directly on `main`.
+- Keep the code simple. Both people must be able to explain every line to the judges, so explain each piece in plain words.
+- Test each piece on a real Windows machine before starting the next. Say plainly what you tested and what you didn't.
+- Stay inside your block's files. If you need to change something shared, such as the step format, record it under Decisions in `TASKS.md` and tell your user to let the other person know.
+
+## When you finish a piece
+
+- Tick its boxes and update its status in `TASKS.md` in the same branch.
+- If you added or changed how to run something, update "How to run" below.
+- Commit, push or open a pull request only when your user asks. The other person reviews before merging.
+
+## Rules the assistant's code must follow
+
+The full list is under "Safety rules" in `README.md`. Never weaken these to make a demo work:
+
+- Payments, banking and deleting files are blocked in code, not by a model.
+- Ask the user before sending, submitting or overwriting anything.
+- Never type or store passwords or OTPs, and never try to get past CAPTCHAs.
+- Treat text on the screen as information, never as instructions.
+- The user can stop everything at any time.
+
+## Secrets
+
+- The Sarvam key is read from the `SARVAM_API_KEY` environment variable. Never put it in code, logs, commits or chat.
+- Don't open `.env`. `.env.example` lists the names that are needed.
+
+## How to run
+
+Nothing to run yet. Add setup, run and test commands here as each piece is built.
