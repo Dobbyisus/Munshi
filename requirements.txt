@@ -1,0 +1,6 @@
+# localdive is only days old, so we pin one exact commit and don't update it before the demo.
+# This commit is newer than release 0.2.5 and has the fix for requests failing after a cancel.
+localdive @ git+https://github.com/EschatiaLabs/localdive@c29ff0af93ee0a9f6536c2f715e87711f77ed080
+
+# Lets us use the Windows clipboard.
+pywin32==312

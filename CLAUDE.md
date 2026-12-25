@@ -43,4 +43,17 @@ The full list is under "Safety rules" in `README.md`. Never weaken these to make
 
 ## How to run
 
-Nothing to run yet. Add setup, run and test commands here as each piece is built.
+Run these from the project folder, in PowerShell. Add to this list as each piece is built.
+
+Set up once, with Python 3.11 or newer:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Notepad test. It takes over the mouse and keyboard for about a minute, and asks first. Warn your user before running it:
+
+```powershell
+.venv\Scripts\python -m tests.notepad_test
+```
