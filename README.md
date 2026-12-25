@@ -65,7 +65,7 @@ Done             show the result on screen
 
 **Notes come from the video's captions.** No model here can watch a video. We read the captions and 105B turns them into ingredients and steps. Use a video already checked to have good captions, and save a copy of them as a backup.
 
-**No spoken replies for now.** Messages and confirmations appear on screen. Bulbul (Sarvam's text to speech) can be added later.
+**Replies appear on screen first.** Messages and confirmations are always shown on screen. Bulbul (Sarvam's text to speech) also speaks them once the basic loop works.
 
 ## How a plan looks
 
@@ -146,7 +146,7 @@ Do these in order.
 - Does the hackathon allow building on existing open-source code? If so, credit localdive and keep its licence.
 - Do other models served by Sarvam, such as Qwen, earn full points?
 - How will we stand out from Jiwa, which already controls Windows by voice in Hindi and Hinglish? Our current answer: video to notes, step-by-step checking, asking before risky actions, and Sarvam's models.
-- Deadline and who builds what
+- Who builds what
 
 ## Working with Claude Code
 

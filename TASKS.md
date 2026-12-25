@@ -25,13 +25,50 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 5a. Ask the user | our code | todo | 5 |
 | 6. Check | our code, then Prism | todo | 3, 4 |
 | 7. Reply | screen | todo | |
-| 7a. Speak the reply (later) | Bulbul v4 Flash | later | 7 |
+| 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
 | 8. Join the blocks | our code | todo | 2 to 6 |
 | 9. Recipe demo | Playwright, 105B | todo | 2, 5 |
+| 9a. Script of the notes | Mayura / Sarvam Translate | todo | 9 |
+
+## Hackathon
+
+Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 2026. Check Discord for changes.
+
+- **Deadline:** 12 AM IST on 30 Dec 2026, so 29 Dec is the last full day
+- **Track:** Stop Procrastinating, "Build an agent that gets everyday tasks done for you"
+- **Final score:** 90% judges' review, 10% leaderboard. One polished demo that works matters most
+- **Final submission:** separate from the update form. Details will be posted on Discord before the deadline
+
+| Day | Goal |
+|---|---|
+| 25 Dec | API key, localdive Notepad test |
+| 26 Dec | Settle localdive or a fallback by midday, then Listen and Plan |
+| 27 Dec | Full recipe demo working, record a clip |
+| 28 Dec | Bulbul, Mayura, real user test, fixes |
+| 29 Dec | Video and README, submit by evening |
+
+**Must do**
+
+- [ ] Check that everyone on the team registered on Luma. Registration has closed
+- [ ] Use the same team name in every update
+- [ ] Fill in the team form, which is shared 1 or 2 days before the end
+- [ ] Send the last leaderboard update by about 8 PM on 29 Dec. Reviews take about 3 hours and stop from 12 AM to 8 AM
+- [ ] Make the final submission
+
+**Leaderboard points**
+
+- [ ] Commit to the public repo every day: 5 a day, plus 15 for all 5 days
+- [ ] Sarvam products the code really uses: 10 each for the first 3, then 5 each. We plan 105B, Prism, Saaras, Bulbul and Mayura
+- [ ] Demo video: 10. README with clear setup steps: 5
+- [ ] Product feedback form: 10
+- [ ] Social posts: 4 each, up to 5 a day. Tag @SarvamAI and @SarvamForDevs and add #SarvamYearEndHackathon
+- [ ] Indian languages that work in the app: 2 each, up to 10
+
+We are skipping the live link (10), because Munshi is a desktop app. A demo video also counts for the Shipped stage.
 
 ## 0. Before building
 
-- [ ] Confirm the hackathon allows building on open-source code, since the design depends on localdive
+- [ ] Confirm the hackathon allows building on open-source code, since the design depends on localdive. The page and FAQ don't say, so check #rules on Discord or ask there
 - [ ] Test 1: localdive opens Notepad and types a line with its default setup, then a line of Hindi
 - [ ] Check the two bugs under "Known localdive problems" on our own PCs, then choose which version to pin
 - [ ] Agree the step format that Plan produces and the other blocks read
@@ -149,9 +186,9 @@ Result in, a message to the user out.
 
 **Done when:** the user can tell from the screen that the task finished, or why it stopped.
 
-### 7a. Speak the reply (later)
+### 7a. Speak the reply
 
-Not part of the first version. Block 7 must work fully without it.
+Planned for 28 Dec, once the basic loop works. Block 7 must work fully without it.
 
 - [ ] Speak the on-screen message with Bulbul v4 Flash, in the user's language
 
@@ -177,6 +214,16 @@ Not part of the first version. Block 7 must work fully without it.
 
 **Done when:** "Aloo paratha ki recipe dikhao aur likh lo" works several times in a row.
 
+### 9a. Script of the notes
+
+Planned for 28 Dec, once the recipe demo works.
+
+- [ ] Use Mayura or Sarvam Translate to give the notes in Roman or Devanagari script
+- [ ] Check which of the two supports what we need
+- [ ] Keep ingredient amounts and dish names correct
+
+**Done when:** the same recipe note reads correctly in both scripts.
+
 ## Known localdive problems
 
 Reported by one Windows 11 user on version 0.2.5, the version in our README. We haven't tried either ourselves. Source: https://github.com/EschatiaLabs/localdive/issues/350
@@ -199,7 +246,6 @@ Reported by one Windows 11 user on version 0.2.5, the version in our README. We 
 - [ ] Do Hinglish users get notes in Roman or Devanagari script?
 - [ ] Does translation change dish names enough to hurt the video search?
 - [ ] What is Prism's rate limit? The loop may call it more than once per action.
-- [ ] When is the deadline?
 - [ ] Add the localdive, NVIDIA NOCA and Jiwa links to the README. They were lost in the PDF.
 
 ## Decisions
@@ -208,5 +254,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Enter the Stop Procrastinating track | It asks for an agent that gets everyday tasks done, which is what Munshi does |
+| 25 Dec 2026 | Add Bulbul speech once the basic loop works. This replaces the earlier decision to leave it for later | Spoken replies suit our users, and it is another Sarvam product |
+| 25 Dec 2026 | Use Mayura or Sarvam Translate for the script of the notes | Users can read the notes in the script they know, and it is another Sarvam product |
 | 25 Dec 2026 | The project is called Munshi | A munshi reads, writes and handles things for you |
 | 25 Dec 2026 | Replies are on screen only for now. Bulbul speech comes later | Matches the README, and keeps the first version smaller |
