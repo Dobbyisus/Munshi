@@ -4,3 +4,8 @@ localdive @ git+https://github.com/EschatiaLabs/localdive@c29ff0af93ee0a9f6536c2
 
 # Lets us use the Windows clipboard.
 pywin32==312
+
+# Listen: record the microphone, send it to Sarvam, and read the key from .env.
+sounddevice==0.5.6
+requests==2.34.2
+python-dotenv==1.2.4

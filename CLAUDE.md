@@ -52,6 +52,15 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
+Then copy `.env.example` to a new file named exactly `.env` and put your Sarvam key in it.
+
+On a Mac you can work on Listen only, because the rest needs Windows:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install sounddevice==0.5.6 requests==2.34.2 python-dotenv==1.2.4
+```
+
 Notepad test. It takes over the mouse and keyboard for about a minute, and asks first. Warn your user before running it:
 
 ```powershell

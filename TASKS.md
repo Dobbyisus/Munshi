@@ -14,7 +14,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | Block | Uses | Status | Needs first |
 |---|---|---|---|
 | 0. Before building | | doing | |
-| 1. Listen | Saaras v4 | todo | |
+| 1. Listen | Saaras v4 | doing | |
 | 1a. Live words (later) | Saaras v4 streaming | later | 1 |
 | 2. Plan | Sarvam 105B | todo | 0 |
 | 3. Read the screen | localdive | todo | 0 |
