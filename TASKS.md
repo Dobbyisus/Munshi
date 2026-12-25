@@ -30,10 +30,9 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
 | 8. The loop | our code | doing | 2 to 6 |
 | 8a. Look things up | feedparser, Trafilatura, ddgs | review | 8 |
-| 9. News demo | the loop, no code of its own | doing | 8, 8a |
-| 9a. Script of the notes | Mayura / Sarvam Translate | todo | 9 |
-| 10. Invitation demo | the loop, no code of its own | todo | 1b, 8 |
-| 11. Other tasks | the loop | doing | 8 |
+| 9. Script of the notes | Mayura / Sarvam Translate | todo | 8 |
+| 10. Chat apps | the loop, localdive | todo | 1b, 8 |
+| 11. Try many kinds of tasks | the loop | doing | 8 |
 
 ## Hackathon
 
@@ -41,15 +40,14 @@ Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 202
 
 - **Deadline:** 12 AM IST on 30 Dec 2026, so 29 Dec is the last full day
 - **Track:** Stop Procrastinating, "Build an agent that gets everyday tasks done for you"
-- **Final score:** 90% judges' review, 10% leaderboard. One polished demo that works matters most
 - **Final submission:** separate from the update form. Details will be posted on Discord before the deadline
 
 | Day | Goal |
 |---|---|
 | 25 Dec | API key, localdive Notepad test |
-| 26 Dec | General loop working on a few different tasks, then Look up, the user's own words and the news demo |
-| 27 Dec | By midday, count how often each demo works. Give a weak one more detailed notes. Record clips |
-| 28 Dec | Bulbul reads the notes aloud, real user tests, fixes. Then Mayura and neighbouring tasks |
+| 26 Dec | General loop working on a few different tasks, then Look up and the user's own words |
+| 27 Dec | Try many different requests and count how often they work. Fix what they share |
+| 28 Dec | Bulbul reads the notes aloud, real user tests, fixes. Then Mayura |
 | 29 Dec | Video and README, submit by evening |
 
 **Must do**
@@ -57,33 +55,12 @@ Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 202
 - [ ] Check that everyone on the team registered on Luma. Registration has closed
 - [ ] Use the same team name in every update
 - [ ] Fill in the team form, which is shared 1 or 2 days before the end
-- [ ] Send the last leaderboard update by about 8 PM on 29 Dec. Reviews take about 3 hours and stop from 12 AM to 8 AM
+- [ ] Send the last update by about 8 PM on 29 Dec. Reviews take about 3 hours and stop from 12 AM to 8 AM
 - [ ] Make the final submission
 
-**Leaderboard points**
+## What Munshi is for
 
-- [ ] Commit to the public repo every day: 5 a day, plus 15 for all 5 days
-- [ ] Sarvam products the code really uses: 10 each for the first 3, then 5 each. We use Saaras, Prism, Token Factory (Gemma 4) and 105B, and plan Bulbul and Mayura
-- [ ] Demo video: 10. README with clear setup steps: 5
-- [ ] Product feedback form: 10
-- [ ] Social posts: 4 each, up to 5 a day. Tag @SarvamAI and @SarvamForDevs and add #SarvamYearEndHackathon
-- [ ] Indian languages that work in the app: 2 each, up to 10
-
-We are skipping the live link (10), because Munshi is a desktop app. A demo video also counts for the Shipped stage.
-
-## What we are demoing
-
-Two real users who find computers hard, and an everyday job for each.
-
-1. **News:** "मुझे आज की news बताओ और points में लिख दो." Munshi collects today's news from trusted sources and writes it in Hindi, in large text. Reading it aloud comes next.
-2. **Invitation:** the user speaks an invitation for a function. Munshi formats it, writes it in their own WhatsApp chat, and gets it ready to send to the people or group they name.
-
-These come from two patterns that also cover many neighbouring tasks:
-
-- **Find and write:** find something, pick out what matters, write it in the user's language, read it aloud
-- **Speak and send:** the user speaks, Munshi tidies it up, shows it, then sends it after a yes
-
-Neither has code of its own. Both run through the general loop in block 8, like any other request. What Munshi needs to know about an app or a source goes in short plain-text notes, not in code. If a demo isn't reliable by midday on 27 Dec, first give it more detailed notes. Fixed steps in code are the last resort.
+Open-ended tasks. The user asks for anything in their own words, and Munshi works out the steps with its general tools. No task has its own code. What Munshi needs to know about an app or a source goes in short plain-text notes, not in code.
 
 ## 0. Before building
 
@@ -93,7 +70,7 @@ Neither has code of its own. Both run through the general loop in block 8, like 
 - [ ] Check the cancel bug under "Known localdive problems"
 - [x] Agree the step format. There isn't one now: the model calls one tool at a time, listed in `munshi/tools.py`
 
-**Done when:** test 1 passes, or we have picked a fallback from the README.
+**Done when:** test 1 passes, or we have picked a fallback from `DEVELOPMENT.md`.
 
 ## 1. Listen
 
@@ -127,13 +104,13 @@ Show the words while the user is still talking, so it feels live. Start this onc
 
 ### 1b. Keep the user's own words
 
-`translate` mode gives English only. That is fine for planning, but an invitation must keep the user's own Hindi words, names, places and times.
+`translate` mode gives English only. That is fine for planning, but a message or note must keep the user's own words, names, places and times.
 
 - [ ] Also get the original words from Saaras, not only the English
-- [ ] Let the user speak for longer than 29 seconds, in parts, because an invitation can be long
+- [ ] Let the user speak for longer than 29 seconds, in parts, because some requests are long
 - [ ] Show names, dates, times and places clearly, so the user can spot a mistake
 
-**Done when:** a spoken Hindi invitation comes back in Hindi with every name, date and place right.
+**Done when:** a long spoken Hindi message comes back in Hindi with every name, date and place right.
 
 ## 2. Think
 
@@ -164,7 +141,7 @@ Current window in, list of buttons and text out.
 
 Only used when the list fails. Leave this until the main path works.
 
-- [ ] Find out whether any demo task needs it
+- [ ] Find out whether common tasks need it
 - [ ] If so, try `qwen38-27b` through Sarvam's API
 
 ### 3b. Watch for screen changes (later)
@@ -272,20 +249,9 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 
 **Done when:** Munshi can answer a question about today and say where the answer came from. Worked on 25 Dec for the news and for Hindi Wikipedia.
 
-## 9. News demo
+## 9. Script of the notes
 
-"मुझे आज की news बताओ और points में लिख दो."
-
-This is a request we rehearse, not code. It worked once from typed text on 25 Dec, with 8 Hindi points in Notepad.
-
-- [ ] Agree the list of trusted sources. It has BBC Hindi, NDTV Khabar and The Hindu for now
-- [ ] Count how often it works, together with the other requests
-
-**Done when:** it works several times in a row, like any other request.
-
-### 9a. Script of the notes
-
-Planned for 28 Dec, once both demos work. Hindi in Devanagari comes first.
+Planned for 28 Dec. Hindi in Devanagari comes first.
 
 - [ ] Use Mayura or Sarvam Translate to also give the notes in Roman script
 - [ ] Check which of the two supports what we need
@@ -293,17 +259,12 @@ Planned for 28 Dec, once both demos work. Hindi in Devanagari comes first.
 
 **Done when:** the same note reads correctly in both scripts.
 
-## 10. Invitation demo
+## 10. Chat apps
 
-The user speaks an invitation. Munshi writes it in their own WhatsApp chat, then gets it ready for the people they name.
+Let the general tools work in chat apps such as WhatsApp. For now they refuse to read them, until names can be matched without sending the chat list to Sarvam.
 
-This is a request we rehearse, not code. The tools refuse to read chat apps until names can be matched without sending the chat list to Sarvam.
-
-**Try this first, because it can sink the demo**
-
-- [x] Check that localdive can read WhatsApp for Windows, open the user's own chat and paste into it, without sending anything. Passed on 25 Dec with a Hindi and English line, which read back exactly and was then cleared
-- [ ] Check that it can find another chat by name, and use Forward to choose people, without sending anything
-- [ ] If either fails, fall back to writing the invitation in Notepad, for the user to copy
+- [x] Check that localdive can read WhatsApp for Windows, open the user's own chat and paste into it, without sending anything. Passed on 25 Dec
+- [ ] Check that it can find another chat by name, without sending anything
 
 **What we learned about WhatsApp for Windows**
 
@@ -315,10 +276,7 @@ This is a request we rehearse, not code. The tools refuse to read chat apps unti
 
 **Then build it**
 
-- [ ] Turn the spoken words into a neat Hindi invitation. Never add a detail the user didn't say, and ask if the date, time or place is missing
-- [ ] Write it in the user's own chat, "Message yourself", and let them ask for changes
-- [ ] Find the people or group by exact name. If two match, or none, ask
-- [ ] Use WhatsApp's own Forward to choose the people
+- [ ] Find a person or group by exact name. If two match, or none, ask
 - [ ] Before sending, show the full message and every name, and ask
 - [ ] Check the chosen names again, in code, just before sending
 - [ ] The user presses Send themselves
@@ -326,27 +284,20 @@ This is a request we rehearse, not code. The tools refuse to read chat apps unti
 **Keep in mind**
 
 - WhatsApp's rules are against bulk and automatic messages, and accounts can be banned: https://faq.whatsapp.com/5957850900902049/. So Munshi prepares the message and a person sends it, to a few people they know.
-- Test with our own numbers and a test group, never with real guests.
+- Test with our own numbers and a test group only.
 - Don't send chat lists or other messages to Sarvam. Match names on the PC.
-- Hide other chats when recording the demo.
 
-**Done when:** a spoken invitation is formatted, checked and sent to a test group, and a wrong name is caught before sending.
+**Done when:** a message reaches the right test chat, and a wrong name is caught before sending.
 
-## 11. Other tasks
+## 11. Try many kinds of tasks
 
-These show that Munshi is general. They must work without any code written just for them.
+Munshi must work without any code written for one task.
 
-| Pattern | Tasks |
-|---|---|
-| Find and write | Tomorrow's weather, a recipe, news on one topic |
-| Speak and send | A reminder to a family group, a thank-you message, a shopping list |
-| General loop | Open an app or website, make the text on screen bigger |
-
-- [ ] Pick two or three to rehearse
-- [ ] Try some requests we haven't rehearsed, and note which ones work. So far: Calculator, Settings, Notepad, the news and a Hindi Wikipedia question work, the Clock app doesn't
+- [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, and moving an answer from Calculator to Notepad work. The Clock app doesn't
+- [ ] Fix what several tasks share, not one task at a time
 - [ ] When Munshi can't do something, it says so simply and stops
 
-**Done when:** two neighbouring tasks work without any code written just for them.
+**Done when:** most requests nobody has tried before work.
 
 ## Speed
 
@@ -382,18 +333,15 @@ Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/Esc
 
 1. [x] Can localdive open Notepad and type a line with its default setup? (block 0)
 2. [ ] On 20 screens, which picks best: 105B, Prism or both? (after block 4)
-3. [ ] Can a first-time user finish each demo by voice, without coaching? (after blocks 9 and 10)
+3. [ ] Can a first-time user finish different tasks by voice, without coaching? (after block 11)
 
 ## Open questions
 
-- [ ] The architecture diagram and the README differ in two places. Which is right?
-  - Vision model: the diagram includes it as a fallback, the README leaves it out of the first version
-  - Check: the diagram uses only Prism, the README checks in code first
-- [ ] Do other models served by Sarvam, such as Qwen, earn full points?
+- [ ] The first architecture diagram has a vision model as a fallback. `DEVELOPMENT.md` leaves it out of the first version. Which is right?
 - [ ] Do Hinglish users get notes in Roman or Devanagari script?
 - [ ] Which news sources do we trust? BBC Hindi, NDTV Khabar and The Hindu have feeds we could read on 25 Dec. DD News, All India Radio and PIB did not load from code
 - [x] What is Prism's rate limit? 120 a minute on pay as you go, and 60 for 105B, from Sarvam's docs on 25 Dec
-- [ ] Add the localdive, NVIDIA NOCA and Jiwa links to the README. They were lost in the PDF.
+- [ ] Add the NVIDIA NOCA and Jiwa links to `DEVELOPMENT.md`. They were lost in the PDF.
 
 ## Decisions
 
@@ -401,13 +349,12 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
-| 25 Dec 2026 | Gemma 4 picks the steps instead of Sarvam 105B. 105B writes the closing message | Faster and steadier in live tests. It costs about twice as much a step, and is less of Sarvam's own work for the judges |
+| 25 Dec 2026 | Gemma 4 picks the steps instead of Sarvam 105B. 105B writes the closing message | Faster and steadier in live tests. It costs about twice as much a step |
 | 25 Dec 2026 | Keep localdive's waits after a click | They last only until the screen stops changing. Without them, we could click before a page has loaded |
-| 25 Dec 2026 | Improve what every task shares, not one demo | Munshi is meant to be general |
+| 25 Dec 2026 | Improve what every task shares, not one task | Munshi is meant for open-ended tasks |
 | 25 Dec 2026 | Use feedparser, Trafilatura and ddgs to look things up. Crawl4AI is the backup | They are light, need no server, and work on Hindi pages |
-| 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each demo | Munshi should handle requests we didn't plan for |
+| 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each task | Munshi should handle requests we didn't plan for |
 | 25 Dec 2026 | Safety stays in code, outside the model's control | A general agent can choose any route, so the limits can't depend on it |
-| 25 Dec 2026 | Demo the news and a WhatsApp invitation. The recipe becomes a neighbouring task | They are real jobs for our real users |
 | 25 Dec 2026 | Munshi prepares WhatsApp messages, and the user presses Send | WhatsApp is against automatic messages, and a wrong message can't be taken back easily |
 | 25 Dec 2026 | News comes only from a fixed list of sources, with the source shown | Users should be able to see where each point came from |
 | 25 Dec 2026 | Use localdive, pinned to commit `c29ff0a` | It opens apps and reads the screen on our PC without any AI model, and it has the cancel fix that 0.2.5 lacks |

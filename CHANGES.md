@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 25 Dec 2026, evening: The README is now for reviewers
+
+- **What:** `README.md` is written for reviewers. The design, technical notes and open questions moved to `DEVELOPMENT.md`. All files now describe Munshi as open-ended, with no fixed tasks, so the news and invitation blocks are gone from `TASKS.md`.
+- **Why:** the README was full of notes to ourselves, and Munshi was never meant for a fixed set of tasks.
+- **For you:** put developer notes in `DEVELOPMENT.md`. In the README, claim only what really works.
+
 ## 25 Dec 2026, 20:43: Gemma 4 picks the steps (`becc465`)
 
 - **What:** Gemma 4, through Sarvam's Token Factory, now chooses each step instead of Sarvam 105B. 105B writes the closing message. Munshi also remembers the text it last saw in every window.
@@ -28,7 +34,7 @@ The story of the project, newest first. Claude reads this at the start of a sess
 ## 25 Dec 2026, 19:27: One general loop (`7cd89a5`)
 
 - **What:** Munshi works out the steps itself: the model picks one tool, code checks that it is safe, the tool runs, and the model sees the result. It is in `munshi/agent.py` and `munshi/tools.py`.
-- **Why:** the first plan had fixed steps for each demo. That felt hardcoded, and Munshi should handle requests we didn't plan for. The two demos are now a news summary and a WhatsApp invitation, and neither has code of its own.
+- **Why:** the first plan had fixed steps for each task. That felt hardcoded, and Munshi should handle requests we didn't plan for.
 - **Safety stays in code:** paying and deleting are blocked, sending asks first, and Munshi reads only windows it opened. Chat apps are off limits for now.
 - **What we learned:** with `tool_choice` set to `required`, 105B does no thinking at all. In one long conversation it copied itself and got stuck, so every step is now a fresh question.
 

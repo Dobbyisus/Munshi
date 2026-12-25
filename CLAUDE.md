@@ -2,7 +2,8 @@
 
 This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two people work on this repo, each with their own Claude. You can't see the other person's chats, so anything both sides need to know goes in these files.
 
-- Design: @README.md
+- Design, and why it is that way: @DEVELOPMENT.md
+- `README.md` is for reviewers. Keep developer notes out of it, and claim only what works.
 - Build steps, their status, and decisions made: @TASKS.md
 - What changed and why, newest first: @CHANGES.md
 
@@ -23,12 +24,13 @@ If nothing changed, say so in one line. If they have no commits yet, give them t
 - `TASKS.md` has one section per block of the architecture. Nobody is assigned yet, so don't assign blocks or assume one is yours. Ask your user which block to work on.
 - Check the block's status and what it needs first. If it is already `doing`, tell your user before touching it.
 - Ask about anything unclear before writing code.
-- The technical notes in `README.md` can go out of date. Check Sarvam's docs and localdive's code before relying on them. If they disagree with the README, trust them and update the README.
+- The technical notes in `DEVELOPMENT.md` can go out of date. Check Sarvam's docs and localdive's code before relying on them. If they disagree with that file, trust them and update it.
 
 ## While you work
 
+- Munshi is for open-ended tasks. Never write code for one task or app.
 - One small piece at a time, on its own branch, never directly on `main`.
-- Keep the code simple. Both people must be able to explain every line to the judges, so explain each piece in plain words.
+- Keep the code simple. Both people must be able to explain every line, so explain each piece in plain words.
 - Test each piece on a real Windows machine before starting the next. Say plainly what you tested and what you didn't.
 - Stay inside your block's files. If you need to change something shared, such as the step format, record it under Decisions in `TASKS.md` and tell your user to let the other person know.
 
@@ -36,12 +38,13 @@ If nothing changed, say so in one line. If they have no commits yet, give them t
 
 - Tick its boxes and update its status in `TASKS.md` in the same branch.
 - Add an entry at the top of `CHANGES.md`: what changed, why, and what it means for the other person.
+- If it changes what Munshi can do, update `README.md`.
 - If you added or changed how to run something, update "How to run" below.
 - Commit, push or open a pull request only when your user asks. The other person reviews before merging.
 
 ## Rules the assistant's code must follow
 
-The full list is under "Safety rules" in `README.md`. Never weaken these to make a demo work:
+The full list is under "Safety rules" in `DEVELOPMENT.md`. Never weaken these to make a task work:
 
 - Payments, banking and deleting files are blocked in code, not by a model.
 - Ask the user before sending, submitting or overwriting anything.
