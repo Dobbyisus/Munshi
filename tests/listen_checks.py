@@ -92,9 +92,15 @@ class SarvamChecks(unittest.TestCase):
 class WindowChecks(unittest.TestCase):
     def setUp(self):
         self.heard = []
-        self.window = window.BoloWindow(on_heard=self.heard.append)
+        self.window = window.MunshiButton(on_heard=self.heard.append)
         self.window.recorder = Mock(is_recording=True)
-        self.addCleanup(self.window.root.destroy)
+        self.addCleanup(self.close_window)
+
+    def close_window(self):
+        self.window.show(window.READY)  # let the flower stop moving first
+        time.sleep(0.1)
+        self.window.root.update()
+        self.window.root.destroy()
 
     def wait_for(self, state):
         end = time.monotonic() + 5
@@ -113,7 +119,7 @@ class WindowChecks(unittest.TestCase):
             self.window.press()  # must be ignored while thinking
             self.assertEqual(self.window.state, window.THINKING)
             self.wait_for(window.READY)
-        self.assertIn(answer.text, self.window.message["text"])
+        self.assertEqual(self.window.message, answer.text)
         self.assertEqual(self.heard, [answer])
 
     def test_time_limit_finishes_without_a_press(self):
@@ -128,14 +134,28 @@ class WindowChecks(unittest.TestCase):
             self.window.press()
             self.window.press()
             self.wait_for(window.READY)
-        self.assertEqual(self.window.message["text"], "Phir se boliye.")
+        self.assertEqual(self.window.message, "Phir se boliye.")
         self.assertEqual(self.heard, [])
+
+    def test_dragging_moves_it_without_recording(self):
+        def mouse(x, y):
+            return Mock(x_root=x, y_root=y)
+
+        self.window.root.update()
+        self.window.mouse_down(mouse(500, 100))
+        self.window.mouse_drag(mouse(400, 200))
+        self.window.mouse_up(mouse(400, 200))
+        self.assertEqual(self.window.state, window.READY)
+        self.window.mouse_down(mouse(400, 200))
+        self.window.mouse_drag(mouse(402, 201))  # a shaky click still counts
+        self.window.mouse_up(mouse(402, 201))
+        self.assertEqual(self.window.state, window.LISTENING)
 
     def test_no_microphone(self):
         self.window.recorder.start.side_effect = sd.PortAudioError("none")
         self.window.press()
         self.assertEqual(self.window.state, window.READY)
-        self.assertIn("Microphone", self.window.message["text"])
+        self.assertIn("Microphone", self.window.message)
 
 
 if __name__ == "__main__":
