@@ -30,11 +30,11 @@ PETALS = {
 DARK, RED, WHITE = "#202124", "#C62828", "#FFFFFF"
 
 # Sizes in pixels, before allowing for the screen's zoom.
-WIDTH = 340
-FLOWER = 48  # from the middle of the flower to the edge of its petals
-FLOWER_Y = 56  # how far down the middle of the flower is
-BUBBLE_TOP = 116
-TEXT_SIZE = 20
+WIDTH = 300
+FLOWER = 32  # from the middle of the flower to the edge of its petals
+FLOWER_Y = 38  # how far down the middle of the flower is
+BUBBLE_TOP = 80
+TEXT_SIZE = 17
 EDGE = 24  # gap from the edge of the screen
 
 CHECK_EVERY = 100  # milliseconds
