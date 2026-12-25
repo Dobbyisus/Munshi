@@ -4,7 +4,12 @@
 
 A munshi was the person you went to when something needed reading, writing or sorting out. Ours does that job on a computer. You say what you want in your own words, and Munshi breaks it into small steps, does them on screen one at a time, checks that each one worked, and asks before doing anything risky. It is made for people who aren't comfortable with computers, and it runs on Sarvam's Indian language models.
 
-> **Status:** design only. Nothing has been built or run on Windows yet. This file brings a new developer or Claude Code up to speed. Don't start building until asked.
+> **Status:** in progress. Two pieces work so far:
+>
+> - **Listen:** press the Bolo button, speak in Hindi or Hinglish, and see it in English. Tested on a Mac, not on Windows yet.
+> - **Writing text:** Munshi can write English, Hinglish and Hindi in Notepad on Windows.
+>
+> Planning, choosing actions, checking and the recipe demo are not built yet. See `TASKS.md` for progress and "How to run" in `CLAUDE.md` for setup. This file brings a new developer or Claude Code up to speed. Don't start building a new piece until asked.
 
 ## What we are making
 
