@@ -74,3 +74,11 @@ Microphone test. It records 5 seconds and plays them back. Nothing is saved or s
 ```
 
 On a Mac, use `.venv/bin/python -m tests.listen_test`.
+
+Speech to English test. It sends 6 seconds of speech to Sarvam, so it needs the key and uses a few credits:
+
+```powershell
+.venv\Scripts\python -m tests.english_test
+```
+
+On a Mac, use `.venv/bin/python -m tests.english_test`.
