@@ -44,6 +44,7 @@ class BoloWindow:
         self.root.geometry("560x560")
         self.root.minsize(420, 480)
         self.root.configure(bg="white")
+        self.root.attributes("-topmost", True)  # stay above other windows, so it's easy to find
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
         # A label, not a tk.Button, because a Mac ignores the colour of a tk.Button.
