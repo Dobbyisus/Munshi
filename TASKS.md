@@ -80,7 +80,8 @@ We are skipping the live link (10), because Munshi is a desktop app. A demo vide
 
 Voice in, English text out.
 
-- [ ] Large "Bolo" button that records from the microphone
+- [x] Record from the microphone, in `munshi/listen.py`. Tested on a Mac, not on Windows yet
+- [ ] Large "Bolo" button that starts and stops the recording
 - [ ] Send the recording to Saaras v4 in `translate` mode, at most 30 seconds per request
 - [ ] Keep the user's language too, because the notes need it
 - [ ] Show the text on screen so the user can see what was heard

@@ -66,3 +66,11 @@ Notepad test. It takes over the mouse and keyboard for about a minute, and asks 
 ```powershell
 .venv\Scripts\python -m tests.notepad_test
 ```
+
+Microphone test. It records 5 seconds and plays them back. Nothing is saved or sent:
+
+```powershell
+.venv\Scripts\python -m tests.listen_test
+```
+
+On a Mac, use `.venv/bin/python -m tests.listen_test`.
