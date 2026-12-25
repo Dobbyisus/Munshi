@@ -87,7 +87,7 @@ Voice in, English text out.
 - [x] Test with a real person speaking Hindi or Hinglish. Tried once through the window on a Mac, and it worked
 - [x] Show the text on screen so the user can see what was heard
 - [x] Automatic checks that need no microphone or credits, in `tests/listen_checks.py`
-- [ ] Five everyday sentences in a real voice. All five came out right with a computer voice in Hindi
+- [x] Five everyday sentences in a real voice, on a Mac. All five came out right, including dish names and amounts
 - [ ] Test the microphone, Sarvam and the window on Windows
 
 **Done when:** a spoken Hindi or Hinglish request appears as correct English text.
@@ -208,6 +208,7 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 - [ ] Retry a failed step once, then replan, then ask the user
 - [ ] Stop if the same action repeats and nothing on screen changes
 - [ ] Remember small facts for later steps, such as a filename
+- [ ] Make sure the Bolo window, which stays on top, never covers what Munshi needs to click
 - [ ] Side panel showing the steps, the current action and Prism's score
 
 **Done when:** the Notepad task runs from voice to reply without help.
