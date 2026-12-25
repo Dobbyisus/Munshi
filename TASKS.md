@@ -13,7 +13,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 
 | Block | Uses | Status | Needs first |
 |---|---|---|---|
-| 0. Before building | | todo | |
+| 0. Before building | | doing | |
 | 1. Listen | Saaras v4 | todo | |
 | 1a. Live words (later) | Saaras v4 streaming | later | 1 |
 | 2. Plan | Sarvam 105B | todo | 0 |
@@ -21,7 +21,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 3a. Vision model (optional) | to decide | todo | 3 |
 | 3b. Watch for screen changes (later) | localdive, our code | later | 8 |
 | 4. Choose the action | Prism | todo | 3 |
-| 5. Do it | localdive | todo | 0 |
+| 5. Do it | localdive | doing | 0 |
 | 5a. Ask the user | our code | todo | 5 |
 | 6. Check | our code, then Prism | todo | 3, 4 |
 | 7. Reply | screen | todo | |
@@ -69,8 +69,9 @@ We are skipping the live link (10), because Munshi is a desktop app. A demo vide
 ## 0. Before building
 
 - [ ] Confirm the hackathon allows building on open-source code, since the design depends on localdive. The page and FAQ don't say, so check #rules on Discord or ask there
-- [ ] Test 1: localdive opens Notepad and types a line with its default setup, then a line of Hindi
-- [ ] Check the two bugs under "Known localdive problems" on our own PCs, then choose which version to pin
+- [x] Test 1: localdive opens Notepad and types a line with its default setup, then a line of Hindi
+- [x] Check the Notepad bug and choose which version to pin. It is in `requirements.txt`
+- [ ] Check the cancel bug under "Known localdive problems"
 - [ ] Agree the step format that Plan produces and the other blocks read
 
 **Done when:** test 1 passes, or we have picked a fallback from the README.
@@ -113,7 +114,7 @@ English text in, 3 to 6 small steps out.
 
 Current window in, list of buttons and text out.
 
-- [ ] Pin the localdive version
+- [x] Pin the localdive version
 - [ ] Get the list for the window in front
 - [ ] Trim it to what the step needs, within Prism's limit of 255 options
 - [ ] Notice when the list is empty or useless
@@ -152,7 +153,8 @@ Step and list of options in, one chosen action out.
 
 Chosen action in, a click or typed text out.
 
-- [ ] Click, type and open apps through localdive
+- [x] Write text by pasting it, in `munshi/hands.py`
+- [ ] Click and open apps through localdive
 - [ ] Block payments, banking and deleting files in code
 - [ ] Refuse to type passwords or OTPs
 - [ ] Stop button that works at any time
@@ -173,7 +175,7 @@ Used when an action is risky or the assistant is unsure.
 
 Step and new screen in, "worked" or "didn't work" out.
 
-- [ ] Check in code first: window in focus, text present, file exists
+- [ ] Check in code first: window in focus, text present, file exists. Compare the full text ourselves, because localdive reported success when its typing was wrong
 - [ ] Ask Prism only when code can't tell
 
 **Done when:** it correctly reports one step that worked and one we made fail on purpose.
@@ -226,14 +228,14 @@ Planned for 28 Dec, once the recipe demo works.
 
 ## Known localdive problems
 
-Reported by one Windows 11 user on version 0.2.5, the version in our README. We haven't tried either ourselves. Source: https://github.com/EschatiaLabs/localdive/issues/350
+Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/EschatiaLabs/localdive/issues/350
 
-- [ ] **Text cut short in Notepad.** 6 of 19 runs typed only part of the text. The reporter got 8 of 8 right with a longer pause (0.08 s instead of 0.01 s). We found no confirmed fix. This could break the recipe note, so check the full text is there after typing.
-- [ ] **Every request fails after a cancel.** After one cancel in a voice session, later requests stop with "Task stopped". A maintainer says it was fixed on the main branch on 21 Dec 2026 (PR 279). Our stop button needs this to work, so test cancelling and then asking again.
+- [x] **Text cut short in Notepad.** Worse on our PC: 0 of 15 lines came out right, in English, Hinglish and Hindi, and localdive still reported success. The reporter's longer pause didn't help us. We paste the text instead, and got 26 of 26 lines right.
+- [ ] **Every request fails after a cancel.** After one cancel in a voice session, later requests stop with "Task stopped". A maintainer says it was fixed on the main branch on 21 Dec 2026 (PR 279). The version we pinned includes that fix, but we haven't tested it. Our stop button needs this to work, so test cancelling and then asking again.
 
 ## Tests planned
 
-1. [ ] Can localdive open Notepad and type a line with its default setup? (block 0)
+1. [x] Can localdive open Notepad and type a line with its default setup? (block 0)
 2. [ ] On 20 screens, which picks best: 105B, Prism or both? (after block 4)
 3. [ ] Can a first-time user finish a task by voice? (after block 9)
 
@@ -254,6 +256,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Use localdive, pinned to commit `c29ff0a` | It opens apps and reads the screen on our PC without any AI model, and it has the cancel fix that 0.2.5 lacks |
+| 25 Dec 2026 | Paste text instead of typing it | Typing garbled every line in Notepad. The user's copied text is put back afterwards, but a copied picture or file is lost |
 | 25 Dec 2026 | Enter the Stop Procrastinating track | It asks for an agent that gets everyday tasks done, which is what Munshi does |
 | 25 Dec 2026 | Add Bulbul speech once the basic loop works. This replaces the earlier decision to leave it for later | Spoken replies suit our users, and it is another Sarvam product |
 | 25 Dec 2026 | Use Mayura or Sarvam Translate for the script of the notes | Users can read the notes in the script they know, and it is another Sarvam product |
