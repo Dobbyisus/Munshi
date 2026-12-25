@@ -79,7 +79,9 @@ class Computer:
         try:
             return tool(**arguments)
         except (Refused, lookup.LookupFailed) as reason:
-            return f"NOT DONE: {reason}"
+            happened = f"NOT DONE: {reason}"
+            # Show the screen after a failure too, or 105B thinks that nothing is open.
+            return self._with_screen(happened) if self.opened else happened
         except TypeError:
             return "NOT DONE: wrong or missing arguments for this tool."
 
@@ -103,12 +105,30 @@ class Computer:
     def read_screen(self):
         return self._with_screen("Here is the screen.")
 
-    def click(self, item):
+    def click(self, items):
+        done = []
+        for item in [items] if isinstance(items, str) else items:
+            try:
+                done.append(self._click_one(item, exact=bool(done)))
+            except Refused as reason:
+                if not done:
+                    raise
+                # Say exactly how far we got, so 105B doesn't click the first ones again.
+                done.append(f"Stopped before {item!r}: {reason}")
+                break
+        if not done:
+            raise Refused("name at least one item to click.")
+        return self._with_screen(" ".join(done))
+
+    def _click_one(self, item, exact):
+        """exact is for the later clicks of a list. The screen may have changed, so don't guess."""
         item = plain_name(item)
         items = [e for e in self._items() if e.name.strip() and e.role != "text"]
         same_name = [e for e in items if e.name.strip().lower() == item.strip().lower()]
         if same_name and not any(e.enabled for e in same_name):
             raise Refused(f"{item!r} is greyed out, so it can't be clicked now.")
+        if exact and not same_name:
+            raise Refused(f"there is no {item!r} on the screen now.")
         found, probability = find_item(item, [e for e in items if e.enabled], self.goal)
         self.scores.append(probability)
         if found is None:
@@ -120,7 +140,7 @@ class Computer:
         done = self._act(api.click, x=x, y=y)
         if found.name.strip().lower() != item.strip().lower():
             done += f" It was the closest match for {item!r}, with probability {probability:.2f}."
-        return self._with_screen(done)
+        return done
 
     def write(self, text, box="", replace=False):
         text = self.with_sources(text)

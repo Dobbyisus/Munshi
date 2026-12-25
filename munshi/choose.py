@@ -5,6 +5,8 @@ from munshi.sarvam import choose
 SURE = 0.85  # below this we click nothing. In our tests, wrong picks scored up to 0.77
 DONE = 0.7  # below this we don't call a task finished. In our tests, right results scored 0.79 or
 # more and wrong ones 0.57 or less
+NOTHING_LEFT = 0.6  # above this we stop. In our tests, finished tasks scored 0.71 or more and
+# unfinished ones 0.07 or less
 MOST = 250  # Prism takes at most 255 options
 
 
@@ -28,6 +30,21 @@ def find_item(wanted, items, goal):
     )
     sure = probability >= SURE
     return (options[position] if sure else None), probability
+
+
+def nothing_left(goal, actions, screen):
+    """Return Prism's probability that nothing is left to do. Asked after every step, because
+    105B can think for many seconds about whether it is finished. Prism needs about 0.1."""
+    options = [
+        "nothing is left: the screen now shows what the task asks for",
+        "something is left to do",
+    ]
+    position, probability = choose(
+        "Look at the task, the steps done and the screen now. Is anything left to do?",
+        options,
+        {"task": goal, "steps done": actions, "screen now": screen},
+    )
+    return probability if position == 0 else 1 - probability
 
 
 def looks_done(goal, actions, screen, message, found=""):

@@ -245,6 +245,9 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 105B picks a tool, code checks that it is safe, the tool runs, and 105B sees the result. Repeat until it is finished. In `munshi/agent.py`.
 
 - [x] At most 25 steps
+- [x] Stop as soon as the task is done. 105B often thought for many seconds about whether it was finished, then answered nothing. Prism checks after every step in about 0.1 seconds. Finished tasks scored 0.71 or more, unfinished ones 0.07 or less
+- [x] Click several items in one go when 105B already knows them, such as a whole sum. After the first, only exact names count
+- [x] Show the screen after a failed step too. Without it, 105B thought nothing was open and started again
 - [x] Stop if the same action fails the same way three times
 - [x] Safety rules run in code before every action, whatever 105B says
 - [x] Remember small facts for later steps. The list of steps so far does this
@@ -343,6 +346,19 @@ These show that Munshi is general. They must work without any code written just 
 
 **Done when:** two neighbouring tasks work without any code written just for them.
 
+## Speed
+
+Measured on one PC on 25 Dec, one run each, so treat the times as rough.
+
+| Request | Before | After |
+|---|---|---|
+| A sum in Calculator | 30 s | 14 s |
+| A list in Notepad | 15 s | 9 s |
+| Today's news in Notepad | 42 s | 26 s |
+
+- 105B's thinking is still more than half of the time. Its `reasoning_effort` setting hardly changes how long it thinks
+- Keeping the connection to Sarvam open saves about 0.3 seconds a step
+
 ## Known localdive problems
 
 Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/EschatiaLabs/localdive/issues/350
@@ -373,6 +389,7 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Keep localdive's waits after a click | They last only until the screen stops changing. Without them, we could click before a page has loaded |
 | 25 Dec 2026 | Improve what every task shares, not one demo | Munshi is meant to be general |
 | 25 Dec 2026 | Use feedparser, Trafilatura and ddgs to look things up. Crawl4AI is the backup | They are light, need no server, and work on Hindi pages |
 | 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each demo | Munshi should handle requests we didn't plan for |

@@ -11,6 +11,7 @@ ADDRESS = "https://api.sarvam.ai/v2/"
 KEY_FILE = Path(__file__).parent.parent / ".env"
 WAITS = [2, 6]  # seconds before the second and third try
 BUSY = {429, 500, 502, 503}  # worth trying again
+line = requests.Session()  # stays connected between questions, which saves about 0.3 seconds each
 
 
 class SarvamError(Exception):
@@ -25,7 +26,7 @@ def call(path, body):
 
     for wait in [*WAITS, None]:
         try:
-            reply = requests.post(
+            reply = line.post(
                 ADDRESS + path, headers={"api-subscription-key": key}, json=body, timeout=60
             )
         except requests.RequestException as error:
@@ -41,18 +42,27 @@ def call(path, body):
     raise SarvamError(problem)
 
 
-def think(messages, tools):
-    """Ask 105B what to do next. It answers with at most one tool call."""
+SHORT, LONG = 1500, 4000  # tokens for one answer. Its hidden thinking counts too
+
+
+def think(messages, tools, room=LONG, quick=False):
+    """Ask 105B what to do next. It answers with at most one tool call.
+
+    Now and then it thinks until its room is used up and answers nothing. With SHORT
+    that costs about 3 seconds instead of 9. quick skips the thinking, for when there is
+    nothing to decide.
+    """
     answer = call(
         "chat/completions",
         {
             "model": "sarvam-105b",
             "messages": messages,
             "tools": tools,
-            "tool_choice": "auto",  # "required" makes it answer without thinking at all
+            # "required" makes it answer without thinking at all
+            "tool_choice": "required" if quick else "auto",
             "parallel_tool_calls": False,
-            "max_tokens": 4000,  # its hidden thinking counts too, so leave plenty of room
-            "reasoning_effort": "medium",
+            "max_tokens": room,
+            "reasoning_effort": "low",
             "temperature": 0.3,  # low, so it does the same thing more often
         },
     )

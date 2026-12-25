@@ -76,7 +76,7 @@ class SafetyChecks(unittest.TestCase):
             def risky(**place):
                 return {"ok": tools.api._task_confirmer.get()(f'Click "it"? {reason}'), "error": "no"}
             with self.subTest(reason), patch.object(tools.api, "click", risky):
-                self.assertIn("never allowed", self.computer.use("click", {"item": "Save"}))
+                self.assertIn("never allowed", self.computer.use("click", {"items": "Save"}))
         self.ask.assert_not_called()
 
     def test_sending_asks_and_no_means_no(self):
@@ -85,14 +85,14 @@ class SafetyChecks(unittest.TestCase):
             yes = tools.api._task_confirmer.get()(f'Click "Send"? {policy._SEND}')
             return {"ok": yes, "error": "You said no, so nothing was done."}
         with patch.object(tools.api, "click", risky):
-            self.assertIn("You said no", self.computer.use("click", {"item": "Save"}))
+            self.assertIn("You said no", self.computer.use("click", {"items": "Save"}))
         self.ask.assert_called_once()
 
     def test_replacing_a_file_asks_first(self):
         self.ask.return_value = False
         self.look(Window(1, "Save", "Notepad", 7), item("text", "news.txt already exists."), item("button", "Yes"))
         with patch.object(tools.api, "click") as clicked:
-            self.assertIn("does not want to replace", self.computer.use("click", {"item": "Yes"}))
+            self.assertIn("does not want to replace", self.computer.use("click", {"items": "Yes"}))
         clicked.assert_not_called()
 
     def test_wrong_text_is_not_called_a_success(self):
@@ -103,7 +103,7 @@ class SafetyChecks(unittest.TestCase):
     def test_greyed_out_items_are_not_swapped_for_another(self):
         self.look(Window(1, "Calc", "Calc", 7), item("button", "Clear", enabled=False), item("button", "Functions"))
         with patch.object(tools.api, "click") as clicked:
-            self.assertIn("greyed out", self.computer.use("click", {"item": "Clear"}))
+            self.assertIn("greyed out", self.computer.use("click", {"items": "Clear"}))
         clicked.assert_not_called()
 
     def test_does_not_write_the_same_text_twice(self):
@@ -112,6 +112,19 @@ class SafetyChecks(unittest.TestCase):
         with patch.object(tools.api, "type_text") as typed:
             self.assertIn("already there", self.computer.use("write", {"text": "hello"}))
         typed.assert_not_called()
+
+    def test_clicks_a_list_and_stops_when_the_screen_changes(self):
+        self.look(Window(1, "Calc", "Calc", 7), item("button", "Four"), item("button", "Five"))
+        with patch.object(tools.api, "click", return_value={"ok": True, "summary": "Clicked."}) as clicked:
+            happened = self.computer.use("click", {"items": ["Four", "Five", "Pay", "Four"]})
+        self.assertEqual(clicked.call_count, 2)
+        self.assertIn("Stopped before 'Pay'", happened)
+
+    def test_a_failure_still_shows_the_screen(self):
+        self.look(Window(1, "Calc", "Calc", 7), item("button", "Four", enabled=False))
+        happened = self.computer.use("click", {"items": ["Four"]})
+        self.assertTrue(happened.startswith("NOT DONE"))
+        self.assertIn("button: Four", happened)
 
     def test_other_keys_are_refused(self):
         with patch.object(tools.api, "press_keys") as pressed:
@@ -175,14 +188,14 @@ class ChooseChecks(unittest.TestCase):
 
 
 class LoopChecks(unittest.TestCase):
-    def run_with(self, *calls, happened="ok\nSCREEN NOW: x", done=0.9):
+    def run_with(self, *calls, happened="ok\nSCREEN NOW: x", done=0.9, left=0.0):
         replies = [
             {"tool_calls": [{"id": str(n), "type": "function",
                              "function": {"name": name, "arguments": json.dumps(arguments)}}]}
             for n, (name, arguments) in enumerate(calls)
         ]
         with patch.object(agent, "think", side_effect=replies), patch.object(agent, "watch_escape"), \
-             patch.object(agent, "looks_done", return_value=done), patch.object(agent, "Computer") as computer:
+             patch.object(agent, "nothing_left", return_value=left), patch.object(agent, "looks_done", return_value=done), patch.object(agent, "Computer") as computer:
             computer.return_value.use.return_value = happened
             computer.return_value.with_sources = lambda text: text
             return agent.run("a task", show=lambda line: None)
@@ -190,6 +203,15 @@ class LoopChecks(unittest.TestCase):
     def test_finishes(self):
         result = self.run_with(("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))
         self.assertEqual(result, agent.Result(True, "Ho gaya", 2))
+
+    def test_stops_at_once_when_nothing_is_left(self):
+        calls = (("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))
+        self.assertEqual(self.run_with(*calls, left=0.9), agent.Result(True, "Ho gaya", 1))
+
+    def test_goes_on_when_prism_doubts_the_message(self):
+        calls = (("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}),
+                 ("finish", {"worked": False, "message": "Nahi hua"}))
+        self.assertEqual(self.run_with(*calls, left=0.9, done=0.1).message, "Nahi hua")
 
     def test_a_plain_answer_is_a_finish(self):
         self.assertEqual(agent.read_reply({"content": " 540 "}), ("finish", {"worked": True, "message": "540"}))
@@ -209,7 +231,7 @@ class LoopChecks(unittest.TestCase):
         self.assertFalse(self.run_with(("open", {"name": "Notepad"}), finish, finish, finish, done=0.1).worked)
 
     def test_stops_when_stuck(self):
-        result = self.run_with(*[("click", {"item": "x"})] * 5, happened="NOT DONE: no")
+        result = self.run_with(*[("click", {"items": ["x"]})] * 5, happened="NOT DONE: no")
         self.assertEqual((result.worked, result.steps), (False, 3))
 
     def test_the_question_has_the_steps_and_the_screen(self):
