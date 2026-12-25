@@ -64,6 +64,6 @@ class PastingHands(PynputActuator):
 
 
 def make_runtime(config=None):
-    """localdive with our hands. We will plug in Prism and 105B here later."""
+    """localdive with our hands."""
     stop = KillSwitch()  # shared, so stopping localdive also stops our hands
     return Runtime(config or {}, stop=stop, actuator=PastingHands(stop=stop, cursor_speed=0.1))

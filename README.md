@@ -37,7 +37,7 @@ Munshi is meant to be broader than these two. They are the tasks we rehearse, an
 Listen           Saaras v4: voice to English text, plus the language
    |
    v
-Think            Sarvam 105B: picks one tool to use next     <----+
+Think            Gemma 4: picks one tool to use next         <----+
    |                                                              |
 Check it's safe  our code: block it, or ask the user first        |
    |                                                              |
@@ -55,7 +55,8 @@ Reply            show the result on screen
 | Part | Tool | Job |
 |---|---|---|
 | Speech to text | Saaras v4 (`saaras:v4`) | Turns speech into English text with `translate` mode |
-| Planning and writing | Sarvam 105B (`sarvam-105b`) | Decides the next step, writes and formats text |
+| Choosing steps and writing | Gemma 4 (`gemma4`), through Sarvam's Token Factory | Decides the next step, writes and formats text |
+| Closing message | Sarvam 105B (`sarvam-105b-conversations`) | Tells the user what was done, in their language |
 | Quick decisions | Sarvam Prism (`sarvam-prism`) | Picks the right item on screen, with a probability |
 | Eyes and hands | localdive (Apache-2.0) | Reads the screen, clicks, types, opens apps |
 | Looking things up | feedparser, Trafilatura, ddgs | Read news feeds from trusted sources, web pages and search results |
@@ -63,19 +64,21 @@ Reply            show the result on screen
 
 ## Key design decisions
 
-**The screen is read as text, not as a picture.** Windows keeps a list of each window's buttons and fields for screen readers (UI Automation). localdive reads that list. This suits 105B and Prism, because neither can see images.
+**The screen is read as text, not as a picture.** Windows keeps a list of each window's buttons and fields for screen readers (UI Automation). localdive reads that list. This suits Prism, which can't see images. Gemma 4 can, if we need it later.
 
 **No vision model in the first version.** localdive can fall back to one when an app doesn't label its buttons, but its default runs locally and may be slow without a good graphics card. If we need one later, try `qwen38-27b` through Sarvam's API. It isn't Sarvam's own model, so it may not earn full points.
 
-**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, look things up and ask. 105B chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
+**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, look things up and ask. Gemma 4 chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
 
-**Safety is in code.** Every action is checked before it runs, whatever 105B asks for. Munshi reads only the windows it opened for the task, and never writes over text it didn't write.
+**Safety is in code.** Every action is checked before it runs, whatever the model asks for. Munshi reads only the windows it opened for the task, and never writes over text it didn't write.
 
-**105B thinks, Prism picks.** Prism only chooses between options it is given. It can't write text, make a plan or invent click positions. Research on Jev, a similar model, found it weak when running open-ended tasks alone but useful for choosing between suggestions, so 105B takes over when Prism is unsure.
+**Gemma picks the steps, Sarvam's own models do the rest.** We tried Sarvam 105B first. It thinks for several seconds at a time and sometimes got lost, so in our live tests Gemma 4 was faster and steadier. Gemma runs on Sarvam's Token Factory. Saaras listens, Prism chooses items and checks the work, and 105B writes the closing message. The model that picks the steps is one setting, `STEP_MODEL` in `munshi/sarvam.py`.
+
+**The model thinks, Prism picks.** Prism only chooses between options it is given. It can't write text, make a plan or invent click positions. Research on Jev, a similar model, found it weak when running open-ended tasks alone but useful for choosing between suggestions, so the step model takes over when Prism is unsure.
 
 **English inside, the user's language outside.** Speech is translated to English for planning and decisions, because Prism is more confident in English. Notes are written in the user's language.
 
-**News comes from sources, never from the model's memory.** We fetch the text from a fixed list of sources, and 105B only shortens it and puts it in simple Hindi. Code adds the name of the source.
+**News comes from sources, never from the model's memory.** We fetch the text from a fixed list of sources, and the model only shortens it and puts it in simple Hindi. Code adds the name of the source.
 
 **A person sends every message.** Munshi writes the message and picks the chat, then shows the text and the names. The user presses Send. WhatsApp is against automatic messages, and a wrong message is hard to take back.
 
@@ -85,7 +88,7 @@ Reply            show the result on screen
 
 There is no plan made up front. For "write a shopping note", it could go like this:
 
-| # | 105B picks | What it gets back |
+| # | Gemma picks | What it gets back |
 |---|---|---|
 | 1 | open: Notepad | Notepad is open, and a list of what is on screen |
 | 2 | write: the note | The text is in the box, checked word for word |
@@ -93,7 +96,8 @@ There is no plan made up front. For "write a shopping note", it could go like th
 
 - At most 25 steps
 - Stop if the same action gives the same result three times
-- When a tool fails, 105B is told why and can try another way, or ask the user
+- What other windows showed is remembered, so an answer from one app can be used in the next
+- When a tool fails, the model is told why and can try another way, or ask the user
 
 ## Safety rules
 
@@ -117,7 +121,8 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | Sarvam 105B | `POST /v2/chat/completions` | Text only. It thinks by default, which uses up `max_tokens`. Set `max_tokens` yourself |
 | Sarvam Prism | `POST /v2/systemone` | Text only. 2 to 255 options per choice. Rejects `temperature` and `max_tokens` |
 
-- Limits on pay as you go: 60 requests a minute for 105B, 120 for Prism.
+- Limits on pay as you go, in requests a minute: 50 for Gemma 4, 60 for 105B, 120 for Prism.
+- Gemma 4 costs ₹35 for a million input tokens and ₹90 for output, about 6 paise a step.
 - With `tool_choice` set to `required`, 105B does no thinking. Use `auto`.
 
 **localdive** (code read at commit `cc99a8b`, version 0.2.5)

@@ -1,6 +1,6 @@
 """The tools Munshi can use on the computer, and the safety rules around them.
 
-105B only asks for a tool. This code decides whether it may run, runs it, and
+The model only asks for a tool. This code decides whether it may run, runs it, and
 reports what really happened.
 """
 
@@ -21,7 +21,8 @@ BROWSER_TOP = 120  # tabs, address and bookmarks sit in this many pixels at the 
 PRIVATE = ("whatsapp", "telegram", "signal", "messenger", "outlook", "mail", "bank")
 BLOCKED = (policy._PAY, policy._DELETE, policy._INSTALL, policy._QUIT)  # localdive's reasons
 OVERWRITE = re.compile(r"already exists|do you want to replace|पहले से मौजूद", re.I)
-NUMBER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # how 105B points to a source, such as [3] or [3, 8]
+NUMBER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # how the model points to a source, such as [3] or [3, 8]
+MOST_LEFT = 30  # lines of text to remember from each window
 KEYS = ["enter", "tab", "escape", "page_down", "page_up", "ctrl+n", "ctrl+t", "ctrl+s", "ctrl+f"]
 
 
@@ -29,7 +30,7 @@ PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d ()-]{8,}\d")  # emails,
 
 
 class Refused(Exception):
-    """The tool may not run, or could not. The message tells 105B why."""
+    """The tool may not run, or could not. The message tells the model why."""
 
 
 def ask_yes_no(question):
@@ -46,7 +47,7 @@ def tidy(text):
 
 
 def plain_name(item):
-    """105B sometimes copies the whole line, like "button: Save [greyed out]"."""
+    """The model sometimes copies the whole line, like "button: Save [greyed out]"."""
     return re.sub(r"^(button|link|menuitem|listitem|textbox|tab): |\s*\[[^\]]*\]$", "", item.strip())
 
 
@@ -58,6 +59,7 @@ class Computer:
         self.written = []  # texts Munshi wrote in this task
         self.scores = []  # Prism's probabilities, for the side panel
         self.found = []  # what was looked up in this task. Number 1 is the first
+        self.left = {}  # the text we last saw in each window, so it isn't lost in the next app
         self.runtime = make_runtime()
         api.use_runtime(self.runtime)
 
@@ -80,7 +82,7 @@ class Computer:
             return tool(**arguments)
         except (Refused, lookup.LookupFailed) as reason:
             happened = f"NOT DONE: {reason}"
-            # Show the screen after a failure too, or 105B thinks that nothing is open.
+            # Show the screen after a failure too, or the model thinks that nothing is open.
             return self._with_screen(happened) if self.opened else happened
         except TypeError:
             return "NOT DONE: wrong or missing arguments for this tool."
@@ -113,7 +115,7 @@ class Computer:
             except Refused as reason:
                 if not done:
                     raise
-                # Say exactly how far we got, so 105B doesn't click the first ones again.
+                # Say exactly how far we got, so the model doesn't click the first ones again.
                 done.append(f"Stopped before {item!r}: {reason}")
                 break
         if not done:
@@ -206,11 +208,11 @@ class Computer:
         return self._with_screen(happened) if self.opened else happened
 
     def facts(self):
-        """Everything looked up in this task, with numbers for 105B to point to."""
+        """Everything looked up in this task, with numbers for the model to point to."""
         return "\n".join(f"[{n}] {f.source}: {f.text}" for n, f in enumerate(self.found, 1))
 
     def with_sources(self, text):
-        """Swap [3] for the name of source 3, so 105B can't make up a source."""
+        """Swap [3] for the name of source 3, so the model can't make up a source."""
 
         def name(match):
             numbers = [int(n) for n in match[1].split(",")]
@@ -292,8 +294,12 @@ class Computer:
             return f"{happened}\nSCREEN NOW: can't be read, because {reason}"
         lines = dict.fromkeys(self._describe(item) for item in items)
         lines.pop("", None)
+        this = (window.pid, window.app)
+        others = "".join(f"\n{app}\n{text}" for (pid, app), text in self.left.items() if (pid, app) != this)
+        self.left[this] = "\n".join([line for line in lines if line.startswith("text: ")][:MOST_LEFT])
         title = "" if any(b in window.app.lower() for b in BROWSERS) else f" ({window.title})"
-        return f"{happened}\nSCREEN NOW: {window.app}{title}\n" + "\n".join(list(lines)[:200])
+        screen = f"{happened}\nSCREEN NOW: {window.app}{title}\n" + "\n".join(list(lines)[:200])
+        return screen + (f"\nOTHER WINDOWS, as you left them:{others}" if others else "")
 
     def _describe(self, item):
         name = PERSONAL.sub("(hidden)", " ".join(item.name.split())[:120])

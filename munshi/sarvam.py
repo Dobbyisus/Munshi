@@ -1,4 +1,4 @@
-"""One place that talks to Sarvam's 105B and Prism."""
+"""One place that talks to the models on Sarvam's API."""
 
 import os
 import time
@@ -8,6 +8,10 @@ import requests
 from dotenv import load_dotenv
 
 ADDRESS = "https://api.sarvam.ai/v2/"
+# Chooses every step. In our live test Gemma 4 was faster and steadier than "sarvam-105b",
+# which also works here.
+STEP_MODEL = "gemma4"
+MESSAGE_MODEL = "sarvam-105b-conversations"  # writes the closing message to the user
 KEY_FILE = Path(__file__).parent.parent / ".env"
 WAITS = [2, 6]  # seconds before the second and third try
 BUSY = {429, 500, 502, 503}  # worth trying again
@@ -42,27 +46,29 @@ def call(path, body):
     raise SarvamError(problem)
 
 
-SHORT, LONG = 1500, 4000  # tokens for one answer. Its hidden thinking counts too
+SHORT, LONG = 1500, 4000  # tokens for one answer
 
 
-def think(messages, tools, room=LONG, quick=False):
-    """Ask 105B what to do next. It answers with at most one tool call.
+def think(messages, tools, room=LONG):
+    """Ask the step model what to do next. It answers with at most one tool call."""
+    return _chat(STEP_MODEL, messages, tools, room, tool_choice="auto")
 
-    Now and then it thinks until its room is used up and answers nothing. With SHORT
-    that costs about 3 seconds instead of 9. quick skips the thinking, for when there is
-    nothing to decide.
-    """
+
+def closing_message(messages, tools):
+    """Ask Sarvam's fast 105B for the last message to the user. There is nothing to decide."""
+    return _chat(MESSAGE_MODEL, messages, tools, SHORT, tool_choice="required")
+
+
+def _chat(model, messages, tools, room, tool_choice):
     answer = call(
         "chat/completions",
         {
-            "model": "sarvam-105b",
+            "model": model,
             "messages": messages,
             "tools": tools,
-            # "required" makes it answer without thinking at all
-            "tool_choice": "required" if quick else "auto",
+            "tool_choice": tool_choice,
             "parallel_tool_calls": False,
             "max_tokens": room,
-            "reasoning_effort": "low",
             "temperature": 0.3,  # low, so it does the same thing more often
         },
     )

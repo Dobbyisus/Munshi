@@ -120,6 +120,15 @@ class SafetyChecks(unittest.TestCase):
         self.assertEqual(clicked.call_count, 2)
         self.assertIn("Stopped before 'Pay'", happened)
 
+    def test_remembers_what_the_last_app_showed(self):
+        self.computer.opened = {7, 8}
+        self.look(Window(1, "Calc", "Calculator", 7), item("text", "Display is 540"))
+        self.computer.use("read_screen", {})
+        self.look(Window(2, "Notes", "Notepad", 8), item("textbox", "Editor", ""))
+        seen = self.computer.use("read_screen", {})
+        self.assertIn("SCREEN NOW: Notepad", seen)
+        self.assertIn("OTHER WINDOWS, as you left them:\nCalculator\ntext: Display is 540", seen)
+
     def test_a_failure_still_shows_the_screen(self):
         self.look(Window(1, "Calc", "Calc", 7), item("button", "Four", enabled=False))
         happened = self.computer.use("click", {"items": ["Four"]})
@@ -194,7 +203,9 @@ class LoopChecks(unittest.TestCase):
                              "function": {"name": name, "arguments": json.dumps(arguments)}}]}
             for n, (name, arguments) in enumerate(calls)
         ]
-        with patch.object(agent, "think", side_effect=replies), patch.object(agent, "watch_escape"), \
+        turns = iter(replies)
+        answer = lambda *arguments: next(turns)
+        with patch.object(agent, "think", answer), patch.object(agent, "closing_message", answer), patch.object(agent, "watch_escape"), \
              patch.object(agent, "nothing_left", return_value=left), patch.object(agent, "looks_done", return_value=done), patch.object(agent, "Computer") as computer:
             computer.return_value.use.return_value = happened
             computer.return_value.with_sources = lambda text: text

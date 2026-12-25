@@ -34,7 +34,7 @@ def find_item(wanted, items, goal):
 
 def nothing_left(goal, actions, screen):
     """Return Prism's probability that nothing is left to do. Asked after every step, because
-    105B can think for many seconds about whether it is finished. Prism needs about 0.1."""
+    a bigger model can take many seconds to decide that it is finished. Prism needs about 0.1."""
     options = [
         "nothing is left: the screen now shows what the task asks for",
         "something is left to do",

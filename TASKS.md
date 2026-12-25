@@ -5,11 +5,11 @@ One section per block in the architecture. Nobody is assigned yet.
 Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't start a `later` block until we decide to. Tick the boxes and update the status in the same branch as the work.
 
 ```
-1 Listen -> 2 Think: 105B picks one tool -> code checks it is safe -> 5 the tool runs and checks itself
+1 Listen -> 2 Think: Gemma picks one tool -> code checks it is safe -> 5 the tool runs and checks itself
                  ^                                 :                             |
                  |                                 :.. 5a Ask the user           |
                  +------------------ what happened, and the screen now ----------+
-            when 105B says it is finished -> 7 Reply
+            when Prism sees nothing is left -> 7 Reply
 ```
 
 | Block | Uses | Status | Needs first |
@@ -18,7 +18,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 1. Listen | Saaras v4 | doing | |
 | 1a. Live words (later) | Saaras v4 streaming | later | 1 |
 | 1b. Keep the user's own words | Saaras v4 | todo | 1 |
-| 2. Think | Sarvam 105B | doing | 0 |
+| 2. Think | Gemma 4 | doing | 0 |
 | 3. Read the screen | localdive | doing | 0 |
 | 3a. Vision model (optional) | to decide | todo | 3 |
 | 3b. Watch for screen changes (later) | localdive, our code | later | 8 |
@@ -63,7 +63,7 @@ Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 202
 **Leaderboard points**
 
 - [ ] Commit to the public repo every day: 5 a day, plus 15 for all 5 days
-- [ ] Sarvam products the code really uses: 10 each for the first 3, then 5 each. We plan 105B, Prism, Saaras, Bulbul and Mayura
+- [ ] Sarvam products the code really uses: 10 each for the first 3, then 5 each. We use Saaras, Prism, Token Factory (Gemma 4) and 105B, and plan Bulbul and Mayura
 - [ ] Demo video: 10. README with clear setup steps: 5
 - [ ] Product feedback form: 10
 - [ ] Social posts: 4 each, up to 5 a day. Tag @SarvamAI and @SarvamForDevs and add #SarvamYearEndHackathon
@@ -91,7 +91,7 @@ Neither has code of its own. Both run through the general loop in block 8, like 
 - [x] Test 1: localdive opens Notepad and types a line with its default setup, then a line of Hindi
 - [x] Check the Notepad bug and choose which version to pin. It is in `requirements.txt`
 - [ ] Check the cancel bug under "Known localdive problems"
-- [x] Agree the step format. There isn't one now: 105B calls one tool at a time, listed in `munshi/tools.py`
+- [x] Agree the step format. There isn't one now: the model calls one tool at a time, listed in `munshi/tools.py`
 
 **Done when:** test 1 passes, or we have picked a fallback from the README.
 
@@ -139,7 +139,7 @@ Show the words while the user is still talking, so it feels live. Start this onc
 
 The request and what happened so far in, one tool call out. In `munshi/agent.py`.
 
-- [x] Connect to Sarvam 105B, with `max_tokens` set, in `munshi/sarvam.py`
+- [x] Connect to the model that picks the steps, in `munshi/sarvam.py`. It is Gemma 4, set by `STEP_MODEL`
 - [x] Give it the tools, one call at a time. Leave `tool_choice` on `auto`: with `required` it did no thinking at all and ignored the steps so far
 - [x] Show it what each tool really did, then ask again
 - [x] Ask a fresh question at every step, with the task, the steps so far and the screen now. In one long conversation it copied its own messages and got stuck
@@ -180,11 +180,11 @@ Notice changes as they happen, without sending video anywhere. Start this once t
 
 ## 4. Choose the item
 
-105B says what it wants to click, in words. If one item has exactly that name, use it. Otherwise Prism picks from the list. In `munshi/choose.py`.
+The model says what it wants to click, in words. If one item has exactly that name, use it. Otherwise Prism picks from the list. In `munshi/choose.py`.
 
 - [x] Send Prism the items on screen as options, always with "none of these". Without it, Prism picked "File" for "New" with 0.93
 - [x] Use the chosen option's probability, not `confidence`. Below 0.85 we click nothing, because wrong picks scored up to 0.77
-- [ ] When Prism is unsure, give 105B the closest items
+- [ ] When Prism is unsure, give the model the closest items
 
 **Done when:** Prism picks the right item on several different screens.
 
@@ -214,10 +214,10 @@ Used when an action is risky or the assistant is unsure.
 
 ## 6. Check
 
-Every tool checks its own work and tells 105B the truth.
+Every tool checks its own work and tells the model the truth.
 
 - [x] Compare written text ourselves, because localdive reported success when its typing was wrong
-- [x] Never accept "finished" from 105B alone. It once claimed success without doing anything. Something must have been done, and Prism must agree from the screen and the message, with at least 0.7
+- [x] Never accept "finished" from the model alone. 105B once claimed success without doing anything. Something must have been done, and Prism must agree from the screen and the message, with at least 0.7
 - [ ] Check that a saved file exists
 
 **Done when:** it correctly reports one action that worked and one we made fail on purpose.
@@ -242,14 +242,16 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 
 ## 8. The loop
 
-105B picks a tool, code checks that it is safe, the tool runs, and 105B sees the result. Repeat until it is finished. In `munshi/agent.py`.
+Gemma 4 picks a tool, code checks that it is safe, the tool runs, and Gemma sees the result. Repeat until it is finished. In `munshi/agent.py`.
 
 - [x] At most 25 steps
 - [x] Stop as soon as the task is done. 105B often thought for many seconds about whether it was finished, then answered nothing. Prism checks after every step in about 0.1 seconds. Finished tasks scored 0.71 or more, unfinished ones 0.07 or less
-- [x] Click several items in one go when 105B already knows them, such as a whole sum. After the first, only exact names count
-- [x] Show the screen after a failed step too. Without it, 105B thought nothing was open and started again
+- [x] Click several items in one go when the model already knows them, such as a whole sum. After the first, only exact names count
+- [x] Show the screen after a failed step too. Without it, the model thought nothing was open and started again
+- [x] Remember the text in windows used before. Without it, an answer from Calculator was lost on the way to Notepad
+- [x] Stop after the same step leaves the same screen three times, so it can't go round in circles
 - [x] Stop if the same action fails the same way three times
-- [x] Safety rules run in code before every action, whatever 105B says
+- [x] Safety rules run in code before every action, whatever the model says
 - [x] Remember small facts for later steps. The list of steps so far does this
 - [ ] Connect the voice button, through `on_heard`. Run the loop in the background, or the button freezes
 - [ ] Make sure the floating button, which stays on top, never covers what Munshi needs to click
@@ -265,7 +267,7 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 - [x] Read the main text of a web page with Trafilatura. Only public websites, never this PC or the home network
 - [x] Search the web with ddgs. It is unofficial and fails now and then: 2 of 6 searches failed while testing
 - [x] A short list of trusted news sources in `munshi/news_sources.txt`, easy to change
-- [x] 105B can only point to a source by number, and code fills in the real name and time
+- [x] The model can only point to a source by number, and code fills in the real name and time
 - [ ] If pages turn up that Trafilatura can't read, try Crawl4AI. If ddgs fails too often, try SearXNG
 
 **Done when:** Munshi can answer a question about today and say where the answer came from. Worked on 25 Dec for the news and for Hindi Wikipedia.
@@ -313,7 +315,7 @@ This is a request we rehearse, not code. The tools refuse to read chat apps unti
 
 **Then build it**
 
-- [ ] Turn the spoken words into a neat Hindi invitation with 105B. Never add a detail the user didn't say, and ask if the date, time or place is missing
+- [ ] Turn the spoken words into a neat Hindi invitation. Never add a detail the user didn't say, and ask if the date, time or place is missing
 - [ ] Write it in the user's own chat, "Message yourself", and let them ask for changes
 - [ ] Find the people or group by exact name. If two match, or none, ask
 - [ ] Use WhatsApp's own Forward to choose the people
@@ -356,7 +358,17 @@ Measured on one PC on 25 Dec, one run each, so treat the times as rough.
 | A list in Notepad | 15 s | 9 s |
 | Today's news in Notepad | 42 s | 26 s |
 
-- 105B's thinking is still more than half of the time. Its `reasoning_effort` setting hardly changes how long it thinks
+Then we compared models on the same live requests. All five worked with Gemma 4 once it could remember other windows.
+
+| Request | Two 105B versions together | Gemma 4 |
+|---|---|---|
+| A sum in Calculator | 13 s | 11 s |
+| Text size in Settings | 6 s | 7 s |
+| A list in Notepad | 40 s | 6 s |
+| Today's news in Notepad | 19 s | 11 s |
+| A sum, then written in Notepad | failed | 18 s, after the memory fix |
+
+- 105B's thinking was more than half of the time. Its `reasoning_effort` setting hardly changes how long it thinks
 - Keeping the connection to Sarvam open saves about 0.3 seconds a step
 
 ## Known localdive problems
@@ -389,11 +401,12 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Gemma 4 picks the steps instead of Sarvam 105B. 105B writes the closing message | Faster and steadier in live tests. It costs about twice as much a step, and is less of Sarvam's own work for the judges |
 | 25 Dec 2026 | Keep localdive's waits after a click | They last only until the screen stops changing. Without them, we could click before a page has loaded |
 | 25 Dec 2026 | Improve what every task shares, not one demo | Munshi is meant to be general |
 | 25 Dec 2026 | Use feedparser, Trafilatura and ddgs to look things up. Crawl4AI is the backup | They are light, need no server, and work on Hindi pages |
 | 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each demo | Munshi should handle requests we didn't plan for |
-| 25 Dec 2026 | Safety stays in code, outside 105B's control | A general agent can choose any route, so the limits can't depend on it |
+| 25 Dec 2026 | Safety stays in code, outside the model's control | A general agent can choose any route, so the limits can't depend on it |
 | 25 Dec 2026 | Demo the news and a WhatsApp invitation. The recipe becomes a neighbouring task | They are real jobs for our real users |
 | 25 Dec 2026 | Munshi prepares WhatsApp messages, and the user presses Send | WhatsApp is against automatic messages, and a wrong message can't be taken back easily |
 | 25 Dec 2026 | News comes only from a fixed list of sources, with the source shown | Users should be able to see where each point came from |
