@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 25 Dec 2026, evening: Easy to run for reviewers
+
+- **What:** double-clicking `start.bat` sets Munshi up and lets you type requests or pick an example. The README has the steps, and says that voice isn't connected yet. Installing no longer needs Git.
+- **Why:** reviewers run what each update says is working, so it should start easily and be clear about what is missing.
+- **For you:** when the voice button is connected, update the notes in `README.md` and `munshi/__main__.py`.
+
 ## 25 Dec 2026, evening: The README is now for reviewers
 
 - **What:** `README.md` is written for reviewers. The design, technical notes and open questions moved to `DEVELOPMENT.md`. All files now describe Munshi as open-ended, with no fixed tasks, so the news and invitation blocks are gone from `TASKS.md`.

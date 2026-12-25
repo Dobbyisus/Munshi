@@ -23,6 +23,43 @@ Some requests we have run on a real Windows PC:
 
 Times are from single runs with typed requests.
 
+## Run it yourself
+
+> **What works in this update:** you **type** a request, and Munshi does it on your screen.
+>
+> **Not connected yet: voice.** Munshi can already turn speech into text, but that part is still separate, so you can't speak a task yet. You can try it on its own in step 5.
+
+You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads/) and a [Sarvam API key](https://indus.sarvam.ai/key-management). We tested on Windows 11 in English.
+
+1. **Download Munshi.** On this page, click **Code**, then **Download ZIP**, and extract it. Or use `git clone https://github.com/Dobbyisus/Munshi.git`.
+2. **Double-click `start.bat`.** The first time, it installs what it needs, which takes a minute or two. If Windows shows a warning because the file was downloaded, choose **More info**, then **Run anyway**.
+3. **Paste your Sarvam key** into the file that opens, after `SARVAM_API_KEY=`. Save it, then go back to Munshi's window and press a key.
+4. **Type a request, or press a number to try an example.** Then keep your hands off the mouse and keyboard while it works. Munshi's window lists each step and the result.
+
+    | Try | You should see |
+    |---|---|
+    | `1` | A sum done in Calculator, and the answer, 20,400, written in Notepad |
+    | `2` | Today's news as Hindi points in Notepad, each with its source |
+    | `3` | The text size page open in Settings, with nothing changed |
+    | `4` | A new note in Notepad |
+    | Your own request | Munshi works out the steps. It won't manage everything, but it should tell you when it can't |
+
+    Press **Escape twice** to stop it at any time.
+
+5. **Try the voice part on its own.** Open a terminal in the Munshi folder and run this. Click the orange flower, speak in Hindi or Hinglish, and click it again. It shows what it heard, in English:
+
+    ```powershell
+    .venv\Scripts\python -m munshi.window
+    ```
+
+**What gets sent:** your request, the text of the windows Munshi opens, and your voice in step 5 go to Sarvam's API. Your other windows are not read.
+
+**Automatic checks:** 41 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+
+```powershell
+.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks
+```
+
 ## How it works
 
 ```mermaid
@@ -37,6 +74,8 @@ flowchart LR
     G -- "not yet" --> C
     G -- "done" --> H["105B tells you<br/>in your language"]
 ```
+
+For now, a typed request goes straight to Gemma 4. Saaras joins in once the voice button is connected.
 
 Munshi reads the screen as text, using the same list of buttons and labels that Windows gives to screen readers. After every step it looks again before choosing the next one.
 
@@ -63,46 +102,6 @@ An assistant that can click anything needs firm limits. These are in our code, s
 - **Never writes over your text.**
 - **Treats text on the screen as information,** never as instructions.
 - **Stops** when you press Escape twice.
-
-## Try it
-
-You need Windows 10 or 11, [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and a [Sarvam API key](https://indus.sarvam.ai/key-management). Run these in PowerShell.
-
-1. Get the code and install what it needs:
-
-    ```powershell
-    git clone https://github.com/Dobbyisus/Munshi.git
-    cd Munshi
-    python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt
-    ```
-
-2. Add your key. This opens a new file called `.env`. Paste your key after `SARVAM_API_KEY=` and save it:
-
-    ```powershell
-    Copy-Item .env.example .env
-    notepad .env
-    ```
-
-3. Give Munshi a task. It asks before it takes over the mouse and keyboard:
-
-    ```powershell
-    .venv\Scripts\python -m tests.agent_test "Calculator mein 45 guna 12 karke batao"
-    ```
-
-4. Try the voice button. Click the orange flower, speak, and click it again to see what Munshi heard:
-
-    ```powershell
-    .venv\Scripts\python -m munshi.window
-    ```
-
-The text of the windows Munshi opens, and what you say, is sent to Sarvam's API.
-
-To run our automatic checks, which need no key:
-
-```powershell
-.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks
-```
 
 ## Built with
 
