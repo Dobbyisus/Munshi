@@ -67,6 +67,18 @@ Notepad test. It takes over the mouse and keyboard for about a minute, and asks 
 .venv\Scripts\python -m tests.notepad_test
 ```
 
+General loop. Give it your own request, or leave it out to run three examples. It takes over the mouse and keyboard, asks first, and sends the text of the windows it opens to Sarvam. Press Escape twice to stop. Warn your user before running it:
+
+```powershell
+.venv\Scripts\python -m tests.agent_test "Calculator mein 45 guna 12 karke batao"
+```
+
+Automatic checks for the loop and its safety rules. They need no screen, key or credits. Run them after changing anything in `munshi/`:
+
+```powershell
+.venv\Scripts\python -m unittest tests.agent_checks
+```
+
 Automatic checks for Listen. They need no microphone, key or credits. Run them after changing `munshi/listen.py` or `munshi/window.py`:
 
 ```powershell

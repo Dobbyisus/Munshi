@@ -1,0 +1,252 @@
+"""The tools Munshi can use on the computer, and the safety rules around them.
+
+105B only asks for a tool. This code decides whether it may run, runs it, and
+reports what really happened.
+"""
+
+import ctypes
+import re
+import time
+
+from localdive import api
+from localdive.safety import policy
+
+from munshi.choose import find_item
+from munshi.eyes import missing_items
+from munshi.hands import make_runtime
+
+BROWSERS = ("brave", "chrome", "edge", "firefox", "opera")
+BROWSER_TOP = 120  # tabs, address and bookmarks sit in this many pixels at the top
+PRIVATE = ("whatsapp", "telegram", "signal", "messenger", "outlook", "mail", "bank")
+BLOCKED = (policy._PAY, policy._DELETE, policy._INSTALL, policy._QUIT)  # localdive's reasons
+OVERWRITE = re.compile(r"already exists|do you want to replace|पहले से मौजूद", re.I)
+KEYS = ["enter", "tab", "escape", "page_down", "page_up", "ctrl+n", "ctrl+t", "ctrl+s", "ctrl+f"]
+
+
+PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d ()-]{8,}\d")  # emails, phone and card numbers
+
+
+class Refused(Exception):
+    """The tool may not run, or could not. The message tells 105B why."""
+
+
+def ask_yes_no(question):
+    """Show a question on screen. "No" is the default, and closing it means no."""
+    yes_no, warning, no_is_default, on_top, yes = 0x4, 0x30, 0x100, 0x40000, 6
+    style = yes_no | warning | no_is_default | on_top
+    return ctypes.windll.user32.MessageBoxW(0, question, "Munshi", style) == yes
+
+
+def tidy(text):
+    """Notepad ends lines with \\r and apps add invisible marks. Make texts comparable."""
+    text = re.sub("[\u200b\ufeff]", "", text or "")
+    return re.sub(r"\r\n?", "\n", text).strip()
+
+
+def plain_name(item):
+    """105B sometimes copies the whole line, like "button: Save [greyed out]"."""
+    return re.sub(r"^(button|link|menuitem|listitem|textbox|tab): |\s*\[[^\]]*\]$", "", item.strip())
+
+
+class Computer:
+    def __init__(self, goal, ask=ask_yes_no):
+        self.goal = goal
+        self.ask = ask
+        self.opened = set()  # programs Munshi opened for this task
+        self.written = []  # texts Munshi wrote in this task
+        self.scores = []  # Prism's probabilities, for the side panel
+        self.runtime = make_runtime()
+        api.use_runtime(self.runtime)
+
+    def use(self, name, arguments):
+        """Run one tool and return what happened, in words."""
+        tool = {
+            "open": self.open,
+            "read_screen": self.read_screen,
+            "click": self.click,
+            "write": self.write,
+            "press": self.press,
+            "ask_user": self.ask_user,
+        }.get(name)
+        if tool is None:
+            return f"There is no tool called {name}."
+        try:
+            return tool(**arguments)
+        except Refused as reason:
+            return f"NOT DONE: {reason}"
+        except TypeError:
+            return "NOT DONE: wrong or missing arguments for this tool."
+
+    # ---- the tools ----
+
+    def open(self, name):
+        website = re.match(r"(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?$", name.strip())
+        if website:
+            address = name.strip() if website[1] else "https://" + name.strip()
+            result = self._act(api.open, address)
+        else:
+            # "app" stops localdive from clicking something with this name in your window.
+            result = self._act(api.open, f"{name.strip()} app")
+        window = self.runtime.windows.target()
+        if window is None:
+            raise Refused("nothing came to the front.")
+        self._check_private(window)
+        self.opened.add(window.pid)
+        return self._with_screen(result)
+
+    def read_screen(self):
+        return self._with_screen("Here is the screen.")
+
+    def click(self, item):
+        item = plain_name(item)
+        items = [e for e in self._items() if e.name.strip() and e.role != "text"]
+        same_name = [e for e in items if e.name.strip().lower() == item.strip().lower()]
+        if same_name and not any(e.enabled for e in same_name):
+            raise Refused(f"{item!r} is greyed out, so it can't be clicked now.")
+        found, probability = find_item(item, [e for e in items if e.enabled], self.goal)
+        self.scores.append(probability)
+        if found is None:
+            raise Refused(
+                f"I am not sure which item is {item!r}. Use the exact name of an item on the screen."
+            )
+        self._ask_before_overwriting(found.name)
+        x, y = found.center
+        done = self._act(api.click, x=x, y=y)
+        if found.name.strip().lower() != item.strip().lower():
+            done += f" It was the closest match for {item!r}, with probability {probability:.2f}."
+        return self._with_screen(done)
+
+    def write(self, text, box="", replace=False):
+        boxes = [e for e in self._items() if e.role in ("textbox", "combobox") and e.enabled]
+        if box:
+            found, _ = find_item(plain_name(box), boxes, self.goal)
+        else:
+            focused = [e for e in boxes if e.focused]
+            found = focused[0] if focused else boxes[0] if len(boxes) == 1 else None
+        if found is None:
+            raise Refused("I don't know which text box to use. Name one that is on the screen.")
+
+        if tidy(text) in self.written and tidy(text) in tidy(found.value):
+            return self._with_screen("That text is already there, so I didn't write it again.")
+        if self._someone_elses_text(found):
+            one_line = "\n" not in tidy(found.value) and len(found.value) <= 260
+            if not (replace and one_line and found.box[3] < 80):
+                raise Refused(
+                    "that box already has text I didn't write, so I left it alone. Open a new, "
+                    "empty one, for example with ctrl+n. For a short field such as a file name, "
+                    "use replace."
+                )
+        if not found.focused:
+            x, y = found.center
+            self._act(api.click, x=x, y=y)
+        if replace:
+            self.runtime.get_actuator().press_keys(["ctrl", "a"])
+        self._act(api.type_text, text)
+
+        self.written.append(tidy(text))
+        time.sleep(0.3)
+        # localdive once said "done" when the text was wrong, so compare it ourselves.
+        if not any(tidy(text) in tidy(e.value) for e in self._items() if e.value):
+            raise Refused("I wrote it, but the text on screen is not the same. Look before going on.")
+        return self._with_screen("Written, and checked word for word.")
+
+    def press(self, key):
+        if key not in KEYS:
+            raise Refused(f"only these keys are allowed: {', '.join(KEYS)}.")
+        self._front()
+        if key == "enter":
+            self._ask_before_overwriting("enter")
+        return self._with_screen(self._act(api.press_keys, key.split("+")))
+
+    def ask_user(self, question):
+        return "The user said yes." if self.ask(question) else "The user said no."
+
+    # ---- safety ----
+
+    def _front(self):
+        """The front window, but only if Munshi opened that program for this task."""
+        window = self.runtime.windows.target()
+        if window is None or window.pid not in self.opened:
+            raise Refused("the window in front is not one I opened. Open the app you need first.")
+        self._check_private(window)
+        return window
+
+    def _check_private(self, window):
+        if any(word in f"{window.app} {window.title}".lower() for word in PRIVATE):
+            raise Refused("this is a private app, and I can't work in those yet.")
+
+    def _allow(self, question):
+        """localdive calls this before anything risky. Some things are never allowed."""
+        if any(reason in question for reason in BLOCKED):
+            self.blocked = True
+            return False
+        return self.ask(question)
+
+    def _act(self, action, *arguments, **named):
+        """Do something with localdive, asking first where its rules say so."""
+        self.blocked = False
+        with api._with_task_confirmer(self._allow):
+            result = action(*arguments, **named)
+        if self.blocked:
+            raise Refused("paying, deleting, installing and shutting down are never allowed.")
+        if not result["ok"]:
+            raise Refused(result.get("error") or "it did not work.")
+        return result.get("summary", "Done.")
+
+    def _ask_before_overwriting(self, item):
+        if item.strip().lower() in ("no", "cancel", "close"):
+            return
+        if any(OVERWRITE.search(e.name) for e in self._items()):
+            if not self.ask("A file with this name already exists. Replace it?"):
+                raise Refused("the user does not want to replace the existing file.")
+
+    def _someone_elses_text(self, box):
+        left = tidy(box.value)
+        for text in self.written:
+            left = left.replace(text, "")
+        return bool(left.strip())
+
+    # ---- the screen ----
+
+    def _items(self):
+        """What is in the front window. Browser tabs and bookmarks are left out."""
+        window = self._front()
+        for _ in range(3):  # some apps answer the first question with nothing
+            found = self.runtime.get_elements().snapshot(
+                max_elements=600, timeout_s=5, window=window
+            ).elements
+            if found:
+                break
+            time.sleep(0.7)
+        browser = any(name in window.app.lower() for name in BROWSERS)
+        found = [*found, *missing_items(window, found, page_only=browser)]
+        if browser:
+            page = window.box[1] + BROWSER_TOP
+            found = [e for e in found if e.box[1] >= page and e.role != "tab"]
+        return [e for e in found if e.visible]
+
+    def _with_screen(self, happened):
+        """What happened, followed by what is on screen now."""
+        try:
+            window, items = self._front(), self._items()
+        except Refused as reason:
+            return f"{happened}\nSCREEN NOW: can't be read, because {reason}"
+        lines = dict.fromkeys(self._describe(item) for item in items)
+        lines.pop("", None)
+        title = "" if any(b in window.app.lower() for b in BROWSERS) else f" ({window.title})"
+        return f"{happened}\nSCREEN NOW: {window.app}{title}\n" + "\n".join(list(lines)[:200])
+
+    def _describe(self, item):
+        name = PERSONAL.sub("(hidden)", " ".join(item.name.split())[:120])
+        if item.role in ("textbox", "combobox"):
+            if self._someone_elses_text(item):
+                state = "has text that is not mine"
+            else:
+                state = "has my text" if tidy(item.value) else "empty"
+            return f"{item.role}: {name or 'no name'} [{state}{', cursor here' if item.focused else ''}]"
+        if not name:
+            return ""
+        state = "on" if item.checked else "chosen" if item.selected else ""
+        if not item.enabled:
+            state = "greyed out"
+        return f"{item.role}: {name}" + (f" [{state}]" if state else "")

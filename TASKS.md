@@ -5,10 +5,11 @@ One section per block in the architecture. Nobody is assigned yet.
 Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't start a `later` block until we decide to. Tick the boxes and update the status in the same branch as the work.
 
 ```
-1 Listen -> 2 Plan -> 3 Read the screen -> 4 Choose -> 5 Do it -> 6 Check -> 7 Reply
-                         ^     :             ^           :          |
-                         |     :..3a Vision..:           :..5a Ask  |
-                         +------------ next step or retry ----------+
+1 Listen -> 2 Think: 105B picks one tool -> code checks it is safe -> 5 the tool runs and checks itself
+                 ^                                 :                             |
+                 |                                 :.. 5a Ask the user           |
+                 +------------------ what happened, and the screen now ----------+
+            when 105B says it is finished -> 7 Reply
 ```
 
 | Block | Uses | Status | Needs first |
@@ -16,19 +17,23 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 0. Before building | | doing | |
 | 1. Listen | Saaras v4 | doing | |
 | 1a. Live words (later) | Saaras v4 streaming | later | 1 |
-| 2. Plan | Sarvam 105B | todo | 0 |
-| 3. Read the screen | localdive | todo | 0 |
+| 1b. Keep the user's own words | Saaras v4 | todo | 1 |
+| 2. Think | Sarvam 105B | doing | 0 |
+| 3. Read the screen | localdive | doing | 0 |
 | 3a. Vision model (optional) | to decide | todo | 3 |
 | 3b. Watch for screen changes (later) | localdive, our code | later | 8 |
-| 4. Choose the action | Prism | todo | 3 |
+| 4. Choose the item | Prism | doing | 3 |
 | 5. Do it | localdive | doing | 0 |
-| 5a. Ask the user | our code | todo | 5 |
-| 6. Check | our code, then Prism | todo | 3, 4 |
+| 5a. Ask the user | our code | doing | 5 |
+| 6. Check | our code | doing | 3, 5 |
 | 7. Reply | screen | todo | |
 | 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
-| 8. Join the blocks | our code | todo | 2 to 6 |
-| 9. Recipe demo | Playwright, 105B | todo | 2, 5 |
+| 8. The loop | our code | doing | 2 to 6 |
+| 8a. Look things up | web search, news feeds | todo | 8 |
+| 9. News demo | the loop, no code of its own | todo | 8, 8a |
 | 9a. Script of the notes | Mayura / Sarvam Translate | todo | 9 |
+| 10. Invitation demo | the loop, no code of its own | todo | 1b, 8 |
+| 11. Other tasks | the loop | doing | 8 |
 
 ## Hackathon
 
@@ -42,9 +47,9 @@ Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 202
 | Day | Goal |
 |---|---|
 | 25 Dec | API key, localdive Notepad test |
-| 26 Dec | Settle localdive or a fallback by midday, then Listen and Plan |
-| 27 Dec | Full recipe demo working, record a clip |
-| 28 Dec | Bulbul, Mayura, real user test, fixes |
+| 26 Dec | General loop working on a few different tasks, then Look up, the user's own words and the news demo |
+| 27 Dec | By midday, count how often each demo works. Give a weak one more detailed notes. Record clips |
+| 28 Dec | Bulbul reads the notes aloud, real user tests, fixes. Then Mayura and neighbouring tasks |
 | 29 Dec | Video and README, submit by evening |
 
 **Must do**
@@ -66,13 +71,27 @@ Source: https://www.sarvam.ai/year-end-hackathon and its FAQ, read on 25 Dec 202
 
 We are skipping the live link (10), because Munshi is a desktop app. A demo video also counts for the Shipped stage.
 
+## What we are demoing
+
+Two real users who find computers hard, and an everyday job for each.
+
+1. **News:** "मुझे आज की news बताओ और points में लिख दो." Munshi collects today's news from trusted sources and writes it in Hindi, in large text. Reading it aloud comes next.
+2. **Invitation:** the user speaks an invitation for a function. Munshi formats it, writes it in their own WhatsApp chat, and gets it ready to send to the people or group they name.
+
+These come from two patterns that also cover many neighbouring tasks:
+
+- **Find and write:** find something, pick out what matters, write it in the user's language, read it aloud
+- **Speak and send:** the user speaks, Munshi tidies it up, shows it, then sends it after a yes
+
+Neither has code of its own. Both run through the general loop in block 8, like any other request. What Munshi needs to know about an app or a source goes in short plain-text notes, not in code. If a demo isn't reliable by midday on 27 Dec, first give it more detailed notes. Fixed steps in code are the last resort.
+
 ## 0. Before building
 
 - [ ] Confirm the hackathon allows building on open-source code, since the design depends on localdive. The page and FAQ don't say, so check #rules on Discord or ask there
 - [x] Test 1: localdive opens Notepad and types a line with its default setup, then a line of Hindi
 - [x] Check the Notepad bug and choose which version to pin. It is in `requirements.txt`
 - [ ] Check the cancel bug under "Known localdive problems"
-- [ ] Agree the step format that Plan produces and the other blocks read
+- [x] Agree the step format. There isn't one now: 105B calls one tool at a time, listed in `munshi/tools.py`
 
 **Done when:** test 1 passes, or we have picked a fallback from the README.
 
@@ -104,27 +123,40 @@ Show the words while the user is still talking, so it feels live. Start this onc
 
 **Done when:** words appear while the user speaks, and the final English text is as good as in block 1.
 
-## 2. Plan
+### 1b. Keep the user's own words
 
-English text in, 3 to 6 small steps out.
+`translate` mode gives English only. That is fine for planning, but an invitation must keep the user's own Hindi words, names, places and times.
 
-- [ ] Connect to Sarvam 105B, with `max_tokens` set
-- [ ] Ask for steps in the agreed format, each with a "done when" check
-- [ ] Reject a plan that is badly formed or too long, and ask again
-- [ ] Replan the remaining steps when one keeps failing
+- [ ] Also get the original words from Saaras, not only the English
+- [ ] Let the user speak for longer than 29 seconds, in parts, because an invitation can be long
+- [ ] Show names, dates, times and places clearly, so the user can spot a mistake
 
-**Done when:** "open Notepad, write a line and save it" gives a sensible plan every time we try it.
+**Done when:** a spoken Hindi invitation comes back in Hindi with every name, date and place right.
+
+## 2. Think
+
+The request and what happened so far in, one tool call out. In `munshi/agent.py`.
+
+- [x] Connect to Sarvam 105B, with `max_tokens` set, in `munshi/sarvam.py`
+- [x] Give it the tools, one call at a time. Leave `tool_choice` on `auto`: with `required` it did no thinking at all and ignored the steps so far
+- [x] Show it what each tool really did, then ask again
+- [x] Ask a fresh question at every step, with the task, the steps so far and the screen now. In one long conversation it copied its own messages and got stuck
+
+**Done when:** it finishes a few different requests in different apps, with no code written for any of them. Notepad, Calculator and Settings worked on 25 Dec.
 
 ## 3. Read the screen
 
 Current window in, list of buttons and text out.
 
 - [x] Pin the localdive version
-- [ ] Get the list for the window in front
-- [ ] Trim it to what the step needs, within Prism's limit of 255 options
+- [x] Get the list for the window in front. localdive misses plain text, menus and Notepad's text area, so `munshi/eyes.py` adds them
+- [ ] Trim it to what is useful, within Prism's limit of 255 options
+- [x] Read only windows that Munshi opened for this task, and leave out browser tabs and bookmarks
+- [x] Say that a box has text without sending text that Munshi didn't write
+- [x] Hide emails and long numbers. Names can still be seen, such as the account name in Settings
 - [ ] Notice when the list is empty or useless
 
-**Done when:** the list for Notepad contains the controls we need.
+**Done when:** the lists for three different apps contain what we need.
 
 ### 3a. Vision model (optional)
 
@@ -144,25 +176,27 @@ Notice changes as they happen, without sending video anywhere. Start this once t
 
 **Done when:** a step continues soon after a slow page loads, with no Prism calls while nothing changes.
 
-## 4. Choose the action
+## 4. Choose the item
 
-Step and list of options in, one chosen action out.
+105B says what it wants to click, in words. If one item has exactly that name, use it. Otherwise Prism picks from the list. In `munshi/choose.py`.
 
-- [ ] Write the adapter that connects Prism to localdive as its `decider`
-- [ ] Use the chosen option's probability, not `confidence`
-- [ ] Hand over to 105B when Prism is unsure
+- [x] Send Prism the items on screen as options, always with "none of these". Without it, Prism picked "File" for "New" with 0.93
+- [x] Use the chosen option's probability, not `confidence`. Below 0.85 we click nothing, because wrong picks scored up to 0.77
+- [ ] When Prism is unsure, give 105B the closest items
 
-**Done when:** Prism picks the right control for each step of the Notepad task.
+**Done when:** Prism picks the right item on several different screens.
 
 ## 5. Do it
 
-Chosen action in, a click or typed text out.
+The tools: open, click, write and press a key. In `munshi/tools.py`.
 
 - [x] Write text by pasting it, in `munshi/hands.py`
-- [ ] Click and open apps through localdive
-- [ ] Block payments, banking and deleting files in code
-- [ ] Refuse to type passwords or OTPs
-- [ ] Stop button that works at any time
+- [x] Click and open apps through localdive
+- [ ] Find every app in the Start menu. Clock is installed, but localdive couldn't open it
+- [x] Block paying, deleting, installing and shutting down in code, using localdive's word lists. Tested with pretend screens only
+- [ ] Refuse to type passwords or OTPs. localdive asks first for password boxes, but we should refuse
+- [x] Never write over text that Munshi didn't write
+- [x] Pressing Escape twice stops it. A visible Stop button is still missing
 
 **Done when:** the Notepad actions work, and a blocked action is refused.
 
@@ -170,20 +204,21 @@ Chosen action in, a click or typed text out.
 
 Used when an action is risky or the assistant is unsure.
 
-- [ ] Show a simple yes or no question on screen
-- [ ] Always ask before sending, submitting or overwriting
-- [ ] Treat no answer as no
+- [x] Show a simple yes or no question on screen
+- [x] Always ask before sending, submitting or overwriting. Tested with pretend screens only
+- [x] Closing the question means no
 
 **Done when:** saving over an existing file asks first, and "no" stops it.
 
 ## 6. Check
 
-Step and new screen in, "worked" or "didn't work" out.
+Every tool checks its own work and tells 105B the truth.
 
-- [ ] Check in code first: window in focus, text present, file exists. Compare the full text ourselves, because localdive reported success when its typing was wrong
-- [ ] Ask Prism only when code can't tell
+- [x] Compare written text ourselves, because localdive reported success when its typing was wrong
+- [x] Never accept "finished" from 105B alone. It once claimed success without doing anything. Something must have been done, and Prism must agree from the screen and the message, with at least 0.7
+- [ ] Check that a saved file exists
 
-**Done when:** it correctly reports one step that worked and one we made fail on purpose.
+**Done when:** it correctly reports one action that worked and one we made fail on purpose.
 
 ## 7. Reply
 
@@ -199,38 +234,111 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 
 - [ ] Speak the on-screen message with Bulbul v4 Flash, in the user's language
 
-**Done when:** the spoken message matches the one on screen.
+- [ ] Read the news points aloud, one at a time
 
-## 8. Join the blocks
+**Done when:** what is spoken matches what is on screen.
 
-- [ ] Run each step through blocks 3 to 6, then go to the next
-- [ ] At most about 8 actions per step
-- [ ] Retry a failed step once, then replan, then ask the user
-- [ ] Stop if the same action repeats and nothing on screen changes
-- [ ] Remember small facts for later steps, such as a filename
+## 8. The loop
+
+105B picks a tool, code checks that it is safe, the tool runs, and 105B sees the result. Repeat until it is finished. In `munshi/agent.py`.
+
+- [x] At most 25 steps
+- [x] Stop if the same action fails the same way three times
+- [x] Safety rules run in code before every action, whatever 105B says
+- [x] Remember small facts for later steps. The list of steps so far does this
+- [ ] Connect the voice button, through `on_heard`. Run the loop in the background, or the button freezes
 - [ ] Make sure the Bolo window, which stays on top, never covers what Munshi needs to click
 - [ ] Side panel showing the steps, the current action and Prism's score
 
-**Done when:** the Notepad task runs from voice to reply without help.
+**Done when:** three different tasks run from voice to reply without help. Three work from typed text so far.
 
-## 9. Recipe demo
+### 8a. Look things up
 
-- [ ] Find and play the video with Playwright
-- [ ] Turn its captions into ingredients and steps with 105B
-- [ ] Save a backup copy of the captions
-- [ ] Put the note beside the video, in the user's language
+- [ ] A tool that searches the web, reads a page or reads news feeds, and returns text with its source and time. Reading a web page from the screen gave too little text to answer a simple question
+- [ ] A short list of trusted news sources in the notes, easy to change
 
-**Done when:** "Aloo paratha ki recipe dikhao aur likh lo" works several times in a row.
+**Done when:** Munshi can answer a question about today and say where the answer came from.
+
+## 9. News demo
+
+"मुझे आज की news बताओ और points में लिख दो."
+
+This is a request we rehearse, not code. It needs the Look up tool in block 8a.
+
+- [ ] Agree a short list of trusted sources
+- [ ] Prefer stories that more than one source reports
+- [ ] Ask 105B for 5 to 7 short points in simple Hindi, using only the text we fetched
+- [ ] Show the source and time beside each point. Add these in code, not with 105B
+- [ ] Write the points in Notepad, in large text
+- [ ] If the sources can't be reached, say so. Never fill the gap with old or made-up news
+- [ ] Read the points aloud with Bulbul (block 7a)
+
+**Done when:** the request gives correct Hindi points several times in a row, and each one matches its source.
 
 ### 9a. Script of the notes
 
-Planned for 28 Dec, once the recipe demo works.
+Planned for 28 Dec, once both demos work. Hindi in Devanagari comes first.
 
-- [ ] Use Mayura or Sarvam Translate to give the notes in Roman or Devanagari script
+- [ ] Use Mayura or Sarvam Translate to also give the notes in Roman script
 - [ ] Check which of the two supports what we need
-- [ ] Keep ingredient amounts and dish names correct
+- [ ] Keep names, dates and numbers correct
 
-**Done when:** the same recipe note reads correctly in both scripts.
+**Done when:** the same note reads correctly in both scripts.
+
+## 10. Invitation demo
+
+The user speaks an invitation. Munshi writes it in their own WhatsApp chat, then gets it ready for the people they name.
+
+This is a request we rehearse, not code. The tools refuse to read chat apps until names can be matched without sending the chat list to Sarvam.
+
+**Try this first, because it can sink the demo**
+
+- [x] Check that localdive can read WhatsApp for Windows, open the user's own chat and paste into it, without sending anything. Passed on 25 Dec with a Hindi and English line, which read back exactly and was then cleared
+- [ ] Check that it can find another chat by name, and use Forward to choose people, without sending anything
+- [ ] If either fails, fall back to writing the invitation in Notepad, for the user to copy
+
+**What we learned about WhatsApp for Windows**
+
+- The first read can come back empty. Allow about 5 seconds and try again.
+- "New chat" lists the user's own chat, marked "(You)".
+- The message box is labelled "Type a message to" and a name, but without "(You)". The top bar button is labelled "Contact info", the name, then "(You)". Check that both show the same name before pasting.
+- Check that the message box is empty first, so we never overwrite a message the user started.
+- These labels are for WhatsApp in English. Other languages will have different ones.
+
+**Then build it**
+
+- [ ] Turn the spoken words into a neat Hindi invitation with 105B. Never add a detail the user didn't say, and ask if the date, time or place is missing
+- [ ] Write it in the user's own chat, "Message yourself", and let them ask for changes
+- [ ] Find the people or group by exact name. If two match, or none, ask
+- [ ] Use WhatsApp's own Forward to choose the people
+- [ ] Before sending, show the full message and every name, and ask
+- [ ] Check the chosen names again, in code, just before sending
+- [ ] The user presses Send themselves
+
+**Keep in mind**
+
+- WhatsApp's rules are against bulk and automatic messages, and accounts can be banned: https://faq.whatsapp.com/5957850900902049/. So Munshi prepares the message and a person sends it, to a few people they know.
+- Test with our own numbers and a test group, never with real guests.
+- Don't send chat lists or other messages to Sarvam. Match names on the PC.
+- Hide other chats when recording the demo.
+
+**Done when:** a spoken invitation is formatted, checked and sent to a test group, and a wrong name is caught before sending.
+
+## 11. Other tasks
+
+These show that Munshi is general. They must work without any code written just for them.
+
+| Pattern | Tasks |
+|---|---|
+| Find and write | Tomorrow's weather, a recipe, news on one topic |
+| Speak and send | A reminder to a family group, a thank-you message, a shopping list |
+| General loop | Open an app or website, make the text on screen bigger |
+
+- [ ] Pick two or three to rehearse
+- [ ] Try some requests we haven't rehearsed, and note which ones work. So far: Calculator, Settings and Notepad work, a Hindi Wikipedia question and the Clock app don't
+- [ ] When Munshi can't do something, it says so simply and stops
+
+**Done when:** two neighbouring tasks work without any code written just for them.
 
 ## Known localdive problems
 
@@ -243,7 +351,7 @@ Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/Esc
 
 1. [x] Can localdive open Notepad and type a line with its default setup? (block 0)
 2. [ ] On 20 screens, which picks best: 105B, Prism or both? (after block 4)
-3. [ ] Can a first-time user finish a task by voice? (after block 9)
+3. [ ] Can a first-time user finish each demo by voice, without coaching? (after blocks 9 and 10)
 
 ## Open questions
 
@@ -252,8 +360,8 @@ Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/Esc
   - Check: the diagram uses only Prism, the README checks in code first
 - [ ] Do other models served by Sarvam, such as Qwen, earn full points?
 - [ ] Do Hinglish users get notes in Roman or Devanagari script?
-- [ ] Does translation change dish names enough to hurt the video search?
-- [ ] What is Prism's rate limit? The loop may call it more than once per action.
+- [ ] Which news sources do we trust? BBC Hindi, NDTV Khabar and The Hindu have feeds we could read on 25 Dec. DD News, All India Radio and PIB did not load from code
+- [x] What is Prism's rate limit? 120 a minute on pay as you go, and 60 for 105B, from Sarvam's docs on 25 Dec
 - [ ] Add the localdive, NVIDIA NOCA and Jiwa links to the README. They were lost in the PDF.
 
 ## Decisions
@@ -262,6 +370,11 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each demo | Munshi should handle requests we didn't plan for |
+| 25 Dec 2026 | Safety stays in code, outside 105B's control | A general agent can choose any route, so the limits can't depend on it |
+| 25 Dec 2026 | Demo the news and a WhatsApp invitation. The recipe becomes a neighbouring task | They are real jobs for our real users |
+| 25 Dec 2026 | Munshi prepares WhatsApp messages, and the user presses Send | WhatsApp is against automatic messages, and a wrong message can't be taken back easily |
+| 25 Dec 2026 | News comes only from a fixed list of sources, with the source shown | Users should be able to see where each point came from |
 | 25 Dec 2026 | Use localdive, pinned to commit `c29ff0a` | It opens apps and reads the screen on our PC without any AI model, and it has the cancel fix that 0.2.5 lacks |
 | 25 Dec 2026 | Paste text instead of typing it | Typing garbled every line in Notepad. The user's copied text is put back afterwards, but a copied picture or file is lost |
 | 25 Dec 2026 | Enter the Stop Procrastinating track | It asks for an agent that gets everyday tasks done, which is what Munshi does |
