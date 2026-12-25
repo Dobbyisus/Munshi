@@ -29,8 +29,8 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 7. Reply | screen | todo | |
 | 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
 | 8. The loop | our code | doing | 2 to 6 |
-| 8a. Look things up | web search, news feeds | todo | 8 |
-| 9. News demo | the loop, no code of its own | todo | 8, 8a |
+| 8a. Look things up | feedparser, Trafilatura, ddgs | review | 8 |
+| 9. News demo | the loop, no code of its own | doing | 8, 8a |
 | 9a. Script of the notes | Mayura / Sarvam Translate | todo | 9 |
 | 10. Invitation demo | the loop, no code of its own | todo | 1b, 8 |
 | 11. Other tasks | the loop | doing | 8 |
@@ -256,26 +256,27 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 
 ### 8a. Look things up
 
-- [ ] A tool that searches the web, reads a page or reads news feeds, and returns text with its source and time. Reading a web page from the screen gave too little text to answer a simple question
-- [ ] A short list of trusted news sources in the notes, easy to change
+In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 
-**Done when:** Munshi can answer a question about today and say where the answer came from.
+- [x] Read news feeds with feedparser, only stories from the last 24 hours
+- [x] Read the main text of a web page with Trafilatura. Only public websites, never this PC or the home network
+- [x] Search the web with ddgs. It is unofficial and fails now and then: 2 of 6 searches failed while testing
+- [x] A short list of trusted news sources in `munshi/news_sources.txt`, easy to change
+- [x] 105B can only point to a source by number, and code fills in the real name and time
+- [ ] If pages turn up that Trafilatura can't read, try Crawl4AI. If ddgs fails too often, try SearXNG
+
+**Done when:** Munshi can answer a question about today and say where the answer came from. Worked on 25 Dec for the news and for Hindi Wikipedia.
 
 ## 9. News demo
 
 "मुझे आज की news बताओ और points में लिख दो."
 
-This is a request we rehearse, not code. It needs the Look up tool in block 8a.
+This is a request we rehearse, not code. It worked once from typed text on 25 Dec, with 8 Hindi points in Notepad.
 
-- [ ] Agree a short list of trusted sources
-- [ ] Prefer stories that more than one source reports
-- [ ] Ask 105B for 5 to 7 short points in simple Hindi, using only the text we fetched
-- [ ] Show the source and time beside each point. Add these in code, not with 105B
-- [ ] Write the points in Notepad, in large text
-- [ ] If the sources can't be reached, say so. Never fill the gap with old or made-up news
-- [ ] Read the points aloud with Bulbul (block 7a)
+- [ ] Agree the list of trusted sources. It has BBC Hindi, NDTV Khabar and The Hindu for now
+- [ ] Count how often it works, together with the other requests
 
-**Done when:** the request gives correct Hindi points several times in a row, and each one matches its source.
+**Done when:** it works several times in a row, like any other request.
 
 ### 9a. Script of the notes
 
@@ -337,7 +338,7 @@ These show that Munshi is general. They must work without any code written just 
 | General loop | Open an app or website, make the text on screen bigger |
 
 - [ ] Pick two or three to rehearse
-- [ ] Try some requests we haven't rehearsed, and note which ones work. So far: Calculator, Settings and Notepad work, a Hindi Wikipedia question and the Clock app don't
+- [ ] Try some requests we haven't rehearsed, and note which ones work. So far: Calculator, Settings, Notepad, the news and a Hindi Wikipedia question work, the Clock app doesn't
 - [ ] When Munshi can't do something, it says so simply and stops
 
 **Done when:** two neighbouring tasks work without any code written just for them.
@@ -372,6 +373,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Improve what every task shares, not one demo | Munshi is meant to be general |
+| 25 Dec 2026 | Use feedparser, Trafilatura and ddgs to look things up. Crawl4AI is the backup | They are light, need no server, and work on Hindi pages |
 | 25 Dec 2026 | One general loop with a few tools, instead of a planned list of steps or code for each demo | Munshi should handle requests we didn't plan for |
 | 25 Dec 2026 | Safety stays in code, outside 105B's control | A general agent can choose any route, so the limits can't depend on it |
 | 25 Dec 2026 | Demo the news and a WhatsApp invitation. The recipe becomes a neighbouring task | They are real jobs for our real users |

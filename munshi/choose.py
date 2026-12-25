@@ -30,7 +30,7 @@ def find_item(wanted, items, goal):
     return (options[position] if sure else None), probability
 
 
-def looks_done(goal, actions, screen, message):
+def looks_done(goal, actions, screen, message, found=""):
     """Return Prism's probability that the task is finished and the message is true."""
     options = [
         "yes, the steps and the screen show it is done, and the message to the user is true",
@@ -44,6 +44,7 @@ def looks_done(goal, actions, screen, message):
             "what was done": actions,
             "screen now": screen,
             "message to the user": message,
+            "what was looked up": found,
         },
     )
     return probability if position == 0 else 1 - probability

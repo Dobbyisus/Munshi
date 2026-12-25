@@ -4,11 +4,12 @@
 
 A munshi was the person you went to when something needed reading, writing or sorting out. Ours does that job on a computer. You say what you want in your own words, and Munshi breaks it into small steps, does them on screen one at a time, checks that each one worked, and asks before doing anything risky. It is made for people who aren't comfortable with computers, and it runs on Sarvam's Indian language models.
 
-> **Status:** in progress. Three pieces work so far:
+> **Status:** in progress. Four pieces work so far:
 >
 > - **Listen:** press the floating Bolo button, speak in Hindi or Hinglish, and see it in English. The voice part works on Mac and Windows. The floating button is tested on a Mac only.
 > - **Writing text:** Munshi can write English, Hinglish and Hindi in Notepad on Windows.
-> - **General loop:** from a typed request, Munshi works out the steps itself. Notepad, Calculator and Settings work on Windows. Websites don't yet.
+> - **General loop:** from a typed request, Munshi works out the steps itself. Notepad, Calculator and Settings work on Windows.
+> - **Look up:** Munshi reads today's news, web pages and search results.
 >
 > The voice button isn't connected to the loop yet, and the two demos are not built. See `TASKS.md` for progress and "How to run" in `CLAUDE.md` for setup. This file brings a new developer or Claude Code up to speed. Don't start building a new piece until asked.
 
@@ -57,7 +58,7 @@ Reply            show the result on screen
 | Planning and writing | Sarvam 105B (`sarvam-105b`) | Decides the next step, writes and formats text |
 | Quick decisions | Sarvam Prism (`sarvam-prism`) | Picks the right item on screen, with a probability |
 | Eyes and hands | localdive (Apache-2.0) | Reads the screen, clicks, types, opens apps |
-| News | Feeds from trusted sources | Gives today's headlines and summaries |
+| Looking things up | feedparser, Trafilatura, ddgs | Read news feeds from trusted sources, web pages and search results |
 | Our own code | Python | Runs the steps, enforces limits, connects everything |
 
 ## Key design decisions
@@ -66,7 +67,7 @@ Reply            show the result on screen
 
 **No vision model in the first version.** localdive can fall back to one when an app doesn't label its buttons, but its default runs locally and may be slow without a good graphics card. If we need one later, try `qwen38-27b` through Sarvam's API. It isn't Sarvam's own model, so it may not earn full points.
 
-**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key and ask. 105B chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
+**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, look things up and ask. 105B chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
 
 **Safety is in code.** Every action is checked before it runs, whatever 105B asks for. Munshi reads only the windows it opened for the task, and never writes over text it didn't write.
 
@@ -74,7 +75,7 @@ Reply            show the result on screen
 
 **English inside, the user's language outside.** Speech is translated to English for planning and decisions, because Prism is more confident in English. Notes are written in the user's language.
 
-**News comes from sources, never from the model's memory.** We fetch the text from a fixed list of sources, and 105B only shortens it and puts it in simple Hindi.
+**News comes from sources, never from the model's memory.** We fetch the text from a fixed list of sources, and 105B only shortens it and puts it in simple Hindi. Code adds the name of the source.
 
 **A person sends every message.** Munshi writes the message and picks the chat, then shows the text and the names. The user presses Send. WhatsApp is against automatic messages, and a wrong message is hard to take back.
 

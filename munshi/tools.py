@@ -11,6 +11,7 @@ import time
 from localdive import api
 from localdive.safety import policy
 
+from munshi import lookup
 from munshi.choose import find_item
 from munshi.eyes import missing_items
 from munshi.hands import make_runtime
@@ -20,6 +21,7 @@ BROWSER_TOP = 120  # tabs, address and bookmarks sit in this many pixels at the 
 PRIVATE = ("whatsapp", "telegram", "signal", "messenger", "outlook", "mail", "bank")
 BLOCKED = (policy._PAY, policy._DELETE, policy._INSTALL, policy._QUIT)  # localdive's reasons
 OVERWRITE = re.compile(r"already exists|do you want to replace|पहले से मौजूद", re.I)
+NUMBER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # how 105B points to a source, such as [3] or [3, 8]
 KEYS = ["enter", "tab", "escape", "page_down", "page_up", "ctrl+n", "ctrl+t", "ctrl+s", "ctrl+f"]
 
 
@@ -55,6 +57,7 @@ class Computer:
         self.opened = set()  # programs Munshi opened for this task
         self.written = []  # texts Munshi wrote in this task
         self.scores = []  # Prism's probabilities, for the side panel
+        self.found = []  # what was looked up in this task. Number 1 is the first
         self.runtime = make_runtime()
         api.use_runtime(self.runtime)
 
@@ -66,13 +69,16 @@ class Computer:
             "click": self.click,
             "write": self.write,
             "press": self.press,
+            "news": self.news,
+            "search": self.search,
+            "read_page": self.read_page,
             "ask_user": self.ask_user,
         }.get(name)
         if tool is None:
             return f"There is no tool called {name}."
         try:
             return tool(**arguments)
-        except Refused as reason:
+        except (Refused, lookup.LookupFailed) as reason:
             return f"NOT DONE: {reason}"
         except TypeError:
             return "NOT DONE: wrong or missing arguments for this tool."
@@ -117,6 +123,7 @@ class Computer:
         return self._with_screen(done)
 
     def write(self, text, box="", replace=False):
+        text = self.with_sources(text)
         boxes = [e for e in self._items() if e.role in ("textbox", "combobox") and e.enabled]
         if box:
             found, _ = find_item(plain_name(box), boxes, self.goal)
@@ -158,8 +165,40 @@ class Computer:
             self._ask_before_overwriting("enter")
         return self._with_screen(self._act(api.press_keys, key.split("+")))
 
+    def news(self):
+        return self._remember(lookup.news(), "news stories")
+
+    def search(self, query):
+        return self._remember(lookup.search(query), "search results")
+
+    def read_page(self, address):
+        return self._remember(lookup.read_page(address), "page")
+
     def ask_user(self, question):
         return "The user said yes." if self.ask(question) else "The user said no."
+
+    # ---- sources ----
+
+    def _remember(self, found, what):
+        first = len(self.found) + 1
+        self.found += found
+        happened = f"Found {len(found)} {what}, numbered from [{first}]."
+        return self._with_screen(happened) if self.opened else happened
+
+    def facts(self):
+        """Everything looked up in this task, with numbers for 105B to point to."""
+        return "\n".join(f"[{n}] {f.source}: {f.text}" for n, f in enumerate(self.found, 1))
+
+    def with_sources(self, text):
+        """Swap [3] for the name of source 3, so 105B can't make up a source."""
+
+        def name(match):
+            numbers = [int(n) for n in match[1].split(",")]
+            if any(not 1 <= n <= len(self.found) for n in numbers):
+                raise Refused(f"there is no source {match[0].strip()}. Use only numbers from what you found.")
+            return " (" + "; ".join(dict.fromkeys(self.found[n - 1].source for n in numbers)) + ")"
+
+        return NUMBER.sub(name, text) if self.found else text
 
     # ---- safety ----
 

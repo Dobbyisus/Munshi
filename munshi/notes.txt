@@ -1,0 +1,2 @@
+- Notepad: "Add New Tab" or ctrl+n gives an empty page.
+- Calculator: numbers are buttons called Zero to Nine. The answer is in "Display is".

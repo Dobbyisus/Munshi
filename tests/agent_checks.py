@@ -5,6 +5,7 @@ pretend replies, so nothing is clicked, sent or charged. Run them from the proje
 """
 
 import json
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -12,7 +13,7 @@ from localdive.a11y.types import Element, Snapshot
 from localdive.perception.windows import Window
 from localdive.safety import policy
 
-from munshi import agent, choose, tools
+from munshi import agent, choose, lookup, tools
 
 
 def item(role, name, value=None, **more):
@@ -118,6 +119,43 @@ class SafetyChecks(unittest.TestCase):
         pressed.assert_not_called()
 
 
+class SourceChecks(unittest.TestCase):
+    def setUp(self):
+        self.computer = tools.Computer("a task", ask=Mock())
+        self.computer.found = [lookup.Found("BBC Hindi, 5:41 PM", "It rained."), lookup.Found("The Hindu, 6 PM", "It snowed.")]
+
+    def test_numbers_become_names(self):
+        self.assertEqual(self.computer.with_sources("- It rained. [1]"), "- It rained. (BBC Hindi, 5:41 PM)")
+
+    def test_refuses_a_made_up_number(self):
+        with self.assertRaises(tools.Refused):
+            self.computer.with_sources("- It rained. [9]")
+
+    def test_other_text_is_left_alone(self):
+        self.computer.found = []
+        self.assertEqual(self.computer.with_sources("Buy milk [2]"), "Buy milk [2]")
+
+
+class LookupChecks(unittest.TestCase):
+    def test_only_public_websites(self):
+        for address in ("http://127.0.0.1", "http://192.168.1.1", "file:///C:/secret.txt", "http://localhost"):
+            with self.subTest(address), self.assertRaises(lookup.LookupFailed):
+                lookup.check_public(address)
+
+    def test_only_stories_from_the_last_day(self):
+        now = time.gmtime()
+        old = time.gmtime(time.time() - 3 * 86400)
+        entries = [{"title": "New", "published_parsed": now}, {"title": "Old", "published_parsed": old}, {"title": "No time"}]
+        found = lookup.newest_stories("X", [Entry(e) for e in entries])
+        self.assertEqual([f.text for f in found], ["New. "])
+
+
+class Entry(dict):
+    """feedparser's stories can be read both ways: entry["title"] and entry.title."""
+
+    __getattr__ = dict.get
+
+
 class ChooseChecks(unittest.TestCase):
     def test_exact_name_needs_no_ai(self):
         with patch.object(choose, "choose") as prism:
@@ -146,6 +184,7 @@ class LoopChecks(unittest.TestCase):
         with patch.object(agent, "think", side_effect=replies), patch.object(agent, "watch_escape"), \
              patch.object(agent, "looks_done", return_value=done), patch.object(agent, "Computer") as computer:
             computer.return_value.use.return_value = happened
+            computer.return_value.with_sources = lambda text: text
             return agent.run("a task", show=lambda line: None)
 
     def test_finishes(self):

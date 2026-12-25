@@ -1,0 +1,5 @@
+# The news sources Munshi trusts, one on each line: name | address of its feed (RSS).
+# Change this list to change where the news comes from.
+BBC Hindi | https://feeds.bbci.co.uk/hindi/rss.xml
+NDTV Khabar | https://feeds.feedburner.com/ndtvkhabar-latest
+The Hindu | https://www.thehindu.com/news/national/feeder/default.rss
