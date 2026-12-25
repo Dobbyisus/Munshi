@@ -81,11 +81,12 @@ We are skipping the live link (10), because Munshi is a desktop app. A demo vide
 Voice in, English text out.
 
 - [x] Record from the microphone, in `munshi/listen.py`. Tested on a Mac, not on Windows yet
-- [ ] Large "Bolo" button that starts and stops the recording
+- [x] Large "Bolo" button that starts and stops the recording, in `munshi/window.py`. The Plan block connects through `on_heard`
 - [x] Send the recording to Saaras v4 in `translate` mode, at most 30 seconds per request
 - [x] Keep the user's language too, because the notes need it. Saaras returns it, such as `hi-IN`
-- [ ] Test with a real person speaking Hindi and Hinglish. So far: a computer voice in Hindi and a real voice in English, both correct
-- [ ] Show the text on screen so the user can see what was heard
+- [x] Test with a real person speaking Hindi or Hinglish. Tried once through the window on a Mac, and it worked
+- [x] Show the text on screen so the user can see what was heard
+- [ ] Test the microphone, Sarvam and the window on Windows
 
 **Done when:** a spoken Hindi or Hinglish request appears as correct English text.
 

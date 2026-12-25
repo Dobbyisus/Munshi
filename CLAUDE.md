@@ -82,3 +82,11 @@ Speech to English test. It sends 6 seconds of speech to Sarvam, so it needs the 
 ```
 
 On a Mac, use `.venv/bin/python -m tests.english_test`.
+
+Bolo window. Press the button, speak, and press it again. It needs the key and sends the recording to Sarvam:
+
+```powershell
+.venv\Scripts\python -m munshi.window
+```
+
+On a Mac, use `.venv/bin/python -m munshi.window`.

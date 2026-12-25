@@ -20,9 +20,9 @@ KEY_FILE = Path(__file__).parent.parent / ".env"
 
 # What to tell the user when Sarvam refuses, by the number it replies with.
 PROBLEMS = {
-    402: "The Sarvam credits have run out.",
-    403: "Sarvam did not accept the API key. Check SARVAM_API_KEY in .env.",
-    429: "Too many requests just now. Wait a moment and try again.",
+    402: "Sarvam ke credits khatam ho gaye hain.",
+    403: "Sarvam ne API key nahi maani. .env mein SARVAM_API_KEY dekhiye.",
+    429: "Abhi bahut zyada requests hain. Thodi der baad phir boliye.",
 }
 
 
@@ -99,7 +99,7 @@ def to_english(recording):
     load_dotenv(KEY_FILE)
     key = os.getenv("SARVAM_API_KEY", "").strip()
     if not key:
-        raise ListenError("The Sarvam API key is missing. Add SARVAM_API_KEY to .env.")
+        raise ListenError("Sarvam ki API key nahi mili. .env mein SARVAM_API_KEY likhiye.")
 
     try:
         reply = requests.post(
@@ -110,14 +110,14 @@ def to_english(recording):
             timeout=30,
         )
     except requests.RequestException as error:
-        raise ListenError("Could not reach Sarvam. Check the internet and try again.") from error
+        raise ListenError("Internet nahi chal raha. Check karke phir se boliye.") from error
 
     if reply.status_code != 200:
-        problem = PROBLEMS.get(reply.status_code, "Sarvam could not process the recording. Try again.")
+        problem = PROBLEMS.get(reply.status_code, "Kuch gadbad ho gayi. Phir se boliye.")
         raise ListenError(f"{problem} (code {reply.status_code})")
 
     answer = reply.json()
     text = (answer.get("transcript") or "").strip()
     if not text:
-        raise ListenError("I didn't hear any words. Please try again.")
+        raise ListenError("Kuch sunai nahi diya. Phir se boliye.")
     return Heard(text, answer.get("language_code"))
