@@ -67,6 +67,14 @@ Notepad test. It takes over the mouse and keyboard for about a minute, and asks 
 .venv\Scripts\python -m tests.notepad_test
 ```
 
+Automatic checks for Listen. They need no microphone, key or credits. Run them after changing `munshi/listen.py` or `munshi/window.py`:
+
+```powershell
+.venv\Scripts\python -m unittest tests.listen_checks
+```
+
+On a Mac, use `.venv/bin/python -m unittest tests.listen_checks`.
+
 Microphone test. It records 5 seconds and plays them back. Nothing is saved or sent:
 
 ```powershell

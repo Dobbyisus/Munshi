@@ -86,6 +86,8 @@ Voice in, English text out.
 - [x] Keep the user's language too, because the notes need it. Saaras returns it, such as `hi-IN`
 - [x] Test with a real person speaking Hindi or Hinglish. Tried once through the window on a Mac, and it worked
 - [x] Show the text on screen so the user can see what was heard
+- [x] Automatic checks that need no microphone or credits, in `tests/listen_checks.py`
+- [ ] Five everyday sentences in a real voice. All five came out right with a computer voice in Hindi
 - [ ] Test the microphone, Sarvam and the window on Windows
 
 **Done when:** a spoken Hindi or Hinglish request appears as correct English text.
