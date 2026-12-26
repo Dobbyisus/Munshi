@@ -21,7 +21,7 @@ If nothing changed, say so in one line. If they have no commits yet, give them t
 ## Before you start
 
 - Don't write assistant code until your user asks for it.
-- `TASKS.md` has one section per block of the architecture. Nobody is assigned yet, so don't assign blocks or assume one is yours. Ask your user which block to work on.
+- `TASKS.md` has one section per block of the architecture. A block belongs to someone only if it names an owner. Don't assign the others or assume one is yours. Ask your user which block to work on.
 - Check the block's status and what it needs first. If it is already `doing`, tell your user before touching it.
 - Ask about anything unclear before writing code.
 - The technical notes in `DEVELOPMENT.md` can go out of date. Check Sarvam's docs and localdive's code before relying on them. If they disagree with that file, trust them and update it.
@@ -70,7 +70,7 @@ python -m venv .venv
 
 Then copy `.env.example` to a new file named exactly `.env` and put your Sarvam key in it.
 
-On a Mac you can work on Listen only, because the rest needs Windows:
+On a Mac you can work on Listen and on connecting the voice button (block 8b) with a pretend task. Real tasks need Windows:
 
 ```bash
 python3 -m venv .venv

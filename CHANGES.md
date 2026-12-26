@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: Connecting the voice button is next
+
+- **What:** `TASKS.md` has a new block, 8b, owned by agamya14: connect the floating button to the loop, so that a spoken request gets done.
+- **Why:** both halves work, but separately. This is the biggest piece still missing.
+- **For you:** it can be built on a Mac with a pretend task. The real test then happens on Windows. Block 8b has the steps, and a list of what runs on a Mac.
+
 ## 26 Dec 2026: Opens any app, on any Windows PC
 
 - **What:** `munshi/apps.py` finds any app in the Start menu, from its exact name or a loose description such as "drawing karne wala app". When it isn't sure, it opens nothing and offers the closest names.

@@ -1,6 +1,6 @@
 # Munshi: build steps
 
-One section per block in the architecture. Nobody is assigned yet.
+One section per block in the architecture. Only block 8b has an owner so far.
 
 Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't start a `later` block until we decide to. Tick the boxes and update the status in the same branch as the work.
 
@@ -30,6 +30,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
 | 8. The loop | our code | doing | 2 to 6 |
 | 8a. Look things up | feedparser, Trafilatura, ddgs | review | 8 |
+| 8b. Connect the voice button (agamya14) | our code | todo | 1, 8 |
 | 9. Script of the notes | Mayura / Sarvam Translate | todo | 8 |
 | 10. Chat apps | the loop, localdive | todo | 1b, 8 |
 | 11. Try many kinds of tasks | the loop | doing | 8 |
@@ -233,8 +234,7 @@ Gemma 4 picks a tool, code checks that it is safe, the tool runs, and Gemma sees
 - [x] Stop if the same action fails the same way three times
 - [x] Safety rules run in code before every action, whatever the model says
 - [x] Remember small facts for later steps. The list of steps so far does this
-- [ ] Connect the voice button, through `on_heard`. Run the loop in the background, or the button freezes
-- [ ] Make sure the floating button, which stays on top, never covers what Munshi needs to click
+- [ ] Connect the voice button. See block 8b
 - [ ] Side panel showing the steps, the current action and Prism's score
 
 **Done when:** three different tasks run from voice to reply without help. Three work from typed text so far.
@@ -251,6 +251,44 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 - [ ] If pages turn up that Trafilatura can't read, try Crawl4AI. If ddgs fails too often, try SearXNG
 
 **Done when:** Munshi can answer a question about today and say where the answer came from. Worked on 25 Dec for the news and for Hindi Wikipedia.
+
+### 8b. Connect the voice button
+
+**Owner:** agamya14. The user clicks the flower and speaks, Munshi does the task, and the bubble shows the result. Both halves already work. This joins them.
+
+**What to use**
+
+- `MunshiButton(on_heard=...)` in `munshi/window.py` calls `on_heard` with `heard.text` (English) and `heard.language`
+- `agent.run(request, language, show)` in `munshi/agent.py` does the task. It returns `worked`, `message` and `steps`, and calls `show` with a line of text for each step
+
+**Build it (works on a Mac)**
+
+- [ ] Put the connection in a new file, `munshi/voice.py`. Give it the function that does the task, instead of importing `agent` at the top, because `agent` only loads on Windows
+- [ ] Run the task in the background, or the button freezes. Only the main thread may touch the window, so hand results back through a queue, like `answers` in `window.py`
+- [ ] Add a "working" look to the button, and ignore clicks until the task is done
+- [ ] Show `message` in the bubble at the end, in red when `worked` is false
+- [ ] If the language is `None`, use `hi-IN`
+- [ ] If the task crashes, show a simple message and let the user try again
+- [ ] Add automatic checks with a pretend task, in `tests/voice_checks.py`
+
+**Try it on a Mac:** use a pretend task that waits 5 seconds and returns a message. The button should keep moving, ignore clicks, then show the message.
+
+**Then test on Windows, with the real task**
+
+- [ ] Speak three different requests, from click to result
+- [ ] The button never covers what Munshi needs to click. If it does, hide it while Munshi works
+- [ ] Munshi doesn't mistake its own button for the window in front
+- [ ] Escape twice stops the task, and the next request still works
+- [ ] A yes or no question from Munshi appears and can be answered
+- [ ] Let `start.bat` start the button, and update `README.md` and `munshi/__main__.py`, which say that voice isn't connected
+
+**Done when:** three different spoken requests work on Windows, one after another, without restarting.
+
+**What runs on a Mac**
+
+| Runs | Needs Windows |
+|---|---|
+| The button, the microphone, speech to English, and the checks in `tests/listen_checks.py` | Opening apps, reading the screen, clicking and writing, so any real task, `start.bat` and `tests/agent_checks.py` |
 
 ## 9. Script of the notes
 
