@@ -30,7 +30,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
 | 8. The loop | our code | doing | 2 to 6 |
 | 8a. Look things up | feedparser, Trafilatura, ddgs | review | 8 |
-| 8b. Connect the voice button (agamya14) | our code | todo | 1, 8 |
+| 8b. Connect the voice button (agamya14) | our code | doing | 1, 8 |
 | 9. Script of the notes | Mayura / Sarvam Translate | todo | 8 |
 | 10. Chat apps | the loop, localdive | todo | 1b, 8 |
 | 11. Try many kinds of tasks | the loop | doing | 8 |
@@ -263,15 +263,15 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 
 **Build it (works on a Mac)**
 
-- [ ] Put the connection in a new file, `munshi/voice.py`. Give it the function that does the task, instead of importing `agent` at the top, because `agent` only loads on Windows
-- [ ] Run the task in the background, or the button freezes. Only the main thread may touch the window, so hand results back through a queue, like `answers` in `window.py`
-- [ ] Add a "working" look to the button, and ignore clicks until the task is done
-- [ ] Show `message` in the bubble at the end, in red when `worked` is false
-- [ ] If the language is `None`, use `hi-IN`
-- [ ] If the task crashes, show a simple message and let the user try again
-- [ ] Add automatic checks with a pretend task, in `tests/voice_checks.py`
+- [x] Put the connection in a new file, `munshi/voice.py`. Give it the function that does the task, instead of importing `agent` at the top, because `agent` only loads on Windows
+- [x] Run the task in the background, or the button freezes. Only the main thread may touch the window, so hand results back through a queue, like `answers` in `window.py`
+- [x] Add a "working" look to the button, a green turning flower, and ignore clicks until the task is done. The bubble keeps showing what was heard
+- [x] Show `message` in the bubble at the end, in red when `worked` is false
+- [x] If the language is `None`, use `hi-IN`
+- [x] If the task crashes, show a simple message and let the user try again
+- [x] Add automatic checks with a pretend task, in `tests/voice_checks.py`
 
-**Try it on a Mac:** use a pretend task that waits 5 seconds and returns a message. The button should keep moving, ignore clicks, then show the message.
+**Try it on a Mac:** use a pretend task that waits 5 seconds and returns a message. The button should keep moving, ignore clicks, then show the message. Worked on 26 Dec with a real voice, using `python -m munshi.voice --pretend`.
 
 **Then test on Windows, with the real task**
 

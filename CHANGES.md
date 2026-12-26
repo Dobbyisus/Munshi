@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: The voice button can start a task (not tried on Windows yet)
+
+- **What:** `munshi/voice.py` joins the flower to `agent.run`. The flower turns green while Munshi works, and the bubble shows what was heard, then the result.
+- **Why:** both halves worked, but separately. This lets a spoken request get done.
+- **For you:** it is on the branch `feature/voice` and has only run on a Mac, with a pretend task. Please try real tasks on Windows with `python -m munshi.voice`. The list is in block 8b. `start.bat` and the README still say voice isn't connected, until that passes.
+
 ## 26 Dec 2026: Connecting the voice button is next
 
 - **What:** `TASKS.md` has a new block, 8b, owned by agamya14: connect the floating button to the loop, so that a spoken request gets done.

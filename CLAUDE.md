@@ -83,6 +83,14 @@ Munshi itself, from the keyboard. Judges start it by double-clicking `start.bat`
 .venv\Scripts\python -m munshi
 ```
 
+Munshi by voice. Click the flower, speak, and click again. It takes over the mouse and keyboard, so warn your user first. Not tried on Windows yet:
+
+```powershell
+.venv\Scripts\python -m munshi.voice
+```
+
+To try the button without a real task, add `--pretend`. This also works on a Mac: `.venv/bin/python -m munshi.voice --pretend`. It still sends the recording to Sarvam.
+
 Notepad test. It takes over the mouse and keyboard for about a minute, and asks first. Warn your user before running it:
 
 ```powershell
@@ -108,6 +116,14 @@ Automatic checks for Listen. They need no microphone, key or credits. Run them a
 ```
 
 On a Mac, use `.venv/bin/python -m unittest tests.listen_checks`.
+
+Automatic checks for joining the button to the tasks. They need no microphone, key or credits. Run them after changing `munshi/voice.py` or `munshi/window.py`:
+
+```powershell
+.venv\Scripts\python -m unittest tests.voice_checks
+```
+
+On a Mac, use `.venv/bin/python -m unittest tests.voice_checks`.
 
 Microphone test. It records 5 seconds and plays them back. Nothing is saved or sent:
 
