@@ -4,16 +4,18 @@ pretend replies, so nothing is clicked, sent or charged. Run them from the proje
     .venv\\Scripts\\python -m unittest tests.agent_checks
 """
 
+import itertools
 import json
 import time
 import unittest
 from unittest.mock import Mock, patch
 
-from localdive.a11y.types import Element, Snapshot
+from localdive.a11y.types import Element
 from localdive.perception.windows import Window
 from localdive.safety import policy
+from PIL import Image, ImageDraw
 
-from munshi import agent, apps, choose, lookup, tools
+from munshi import agent, apps, choose, eyes, lookup, shapes, tools
 
 
 def item(role, name, value=None, **more):
@@ -24,44 +26,199 @@ class SafetyChecks(unittest.TestCase):
     def setUp(self):
         self.ask = Mock(return_value=True)
         self.computer = tools.Computer("a task", ask=self.ask)
-        self.computer.opened = {7}
-        nothing_missing = patch.object(tools, "missing_items", return_value=[])
-        for name, value in (("page_area", (0, 173, 900, 900)), ("overwrite_warning", ["already exists"])):
-            pretend = patch.object(tools, name, return_value=value)
+        for name, value in (("overwrite_warning", ["already exists"]), ("zoom", 1), ("wait_until_still", None), ("WRITE_SECONDS", 0), ("NEXT_SECONDS", 0), ("on_top", True)):
+            pretend = patch.object(tools, name, 0) if value == 0 else patch.object(tools, name, return_value=value)
             pretend.start()
             self.addCleanup(pretend.stop)
-        nothing_missing.start()
-        self.addCleanup(nothing_missing.stop)
         self.runtime = self.computer.runtime = Mock()
+        self.hands = self.runtime.get_actuator()
+        self.runtime.get_elements().further.return_value = []
+        changes = patch.object(tools.Computer, "_touch", lambda computer, act: act() or True)
+        changes.start()
+        self.addCleanup(changes.stop)
         self.look(Window(1, "Notes", "Notepad", 7))
 
     def look(self, window, *items):
         self.runtime.windows.target.return_value = window
-        self.runtime.get_elements().snapshot.return_value = Snapshot("", "", items or (item("button", "Save"),), "uia")
+        self.runtime.get_elements().look.return_value = items or (item("button", "Save"),)
 
-    def test_only_reads_windows_it_opened(self):
-        self.look(Window(2, "My bank details", "Excel", 99), item("button", "Secret"))
-        seen = self.computer.use("read_screen", {})
-        self.assertIn("not one I opened", seen)
-        self.assertNotIn("Secret", seen)
+    def test_can_use_any_window_and_chat_app(self):
+        for title, app in (("Report", "Excel"), ("WhatsApp", "WhatsApp"), ("Inbox", "Brave Browser")):
+            self.look(Window(2, title, app, 99), item("button", "Papa"))
+            with self.subTest(app):
+                self.assertIn("Papa", self.computer.use("read_screen", {}))
+        self.ask.assert_not_called()
 
-    def test_still_knows_its_window_when_the_program_number_changes(self):
+    def test_a_bank_page_is_used_only_if_the_user_agrees(self):
+        self.ask.return_value = False
+        self.look(Window(3, "My Bank", "Brave", 7), item("button", "Balance 500"))
+        for _ in range(2):
+            self.assertNotIn("Balance", self.computer.use("read_screen", {}))
+        self.ask.assert_called_once()
+
+    def test_adds_to_the_users_text_without_replacing_it(self):
+        self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "my diary", focused=True))
+        self.assertIn("not yours: my diary", self.computer.use("read_screen", {}))
+        self.computer.use("write", {"text": "hello"})
+        self.runtime.get_actuator().press_keys.assert_called_once_with(["ctrl", "end"])
+
+    def test_replacing_a_page_of_the_users_text_asks_first(self):
+        self.ask.return_value = False
+        self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "one\ntwo", focused=True))
+        self.assertIn("wants to keep", self.computer.use("write", {"text": "hello", "replace": True}))
+        self.hands.type_text.assert_not_called()
+
+    def test_sending_shows_the_message_and_the_chat(self):
+        box = item("textbox", "Type a message to Papa", "Kal milte hain", focused=True)
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), box)
+        self.computer.use("write", {"text": "Kal milte"})
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), box, item("button", "Send"))
+        self.computer.use("click", {"items": "Send"})
+        for shown in ("Kal milte hain", "Papa"):
+            self.assertIn(shown, self.ask.call_args[0][0])
+
+    def test_a_risky_click_asks_even_when_localdive_sees_another_button(self):
+        self.ask.return_value = False
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Send"), item("button", "Voice message"))
+        self.assertIn("said no", self.computer.use("click", {"items": "Send"}))
+        self.hands.click.assert_not_called()
+
+    def test_throwing_work_away_asks_however_it_is_written(self):
+        self.ask.return_value = False
+        for name in ("Don't save", "Don\u2019t save"):
+            self.ask.reset_mock()
+            self.look(Window(1, "Paint", "Paint", 7), item("button", name))
+            with self.subTest(name):
+                self.assertIn("NOT DONE", self.computer.use("click", {"items": name}))
+                self.ask.assert_called_once()
+        self.hands.click.assert_not_called()
+
+    def test_never_sends_on_a_screen_the_model_has_not_seen(self):
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Send"), item("textbox", "Type a message to Papa", "hi", focused=True))
+        for step in (("click", {"items": ["Send"]}), ("press", {"key": "enter"})):
+            with self.subTest(step[0]):
+                self.assertIn("look at the screen first", self.computer.use(*step, ahead=True))
+        self.ask.assert_not_called()
+        self.hands.click.assert_not_called()
+
+    def test_does_not_add_to_the_users_text_unseen(self):
+        self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "my diary", focused=True))
+        self.assertIn("not yours", self.computer.use("write", {"text": "hello"}, ahead=True))
+        self.hands.type_text.assert_not_called()
+
+    def test_clicking_by_picture_asks_once_when_windows_knows_no_name(self):
+        self.look(Window(1, "Spotify", "Spotify", 7, (0, 0, 1000, 1000)), item("button", "Close", box=(900, 0, 50, 50)))
+        for _ in range(2):
+            self.assertIn("Clicked the spot", self.computer.use("click_spot", {"what": "the play button", "x": 500, "y": 900}))
+        self.ask.assert_called_once()
+        self.computer.use("click_spot", {"what": "Buy now", "x": 500, "y": 500})
+        self.assertIn("Buy now", self.ask.call_args[0][0])
+
+    def test_the_same_key_twice_in_a_row_is_fine(self):
+        self.look(Window(1, "Calc", "Calc", 7), item("button", "Two"), item("button", "Zero"), item("button", "Multiply by"))
+        happened = self.computer.use("click", {"items": ["Two", "Zero", "Zero", "Multiply"]})
+        self.assertTrue(happened.startswith("Clicked Two. Clicked Zero. Clicked Zero. Clicked Multiply by."), happened)
+
+    def test_notices_a_question_that_comes_up(self):
+        before = (1, "Paint", [item("button", "Pencil")])
+        asks = (1, "Paint", [item("button", "Pencil"), item("button", "Save"), item("button", "Don\u2019t save"), item("button", "Cancel")])
+        self.assertEqual(tools.question_in(before, asks), ["Save", "Don\u2019t save", "Cancel"])
+        self.assertEqual(tools.question_in(before, (1, "Paint", [item("button", "Pencil"), item("button", "Save")])), [])
+
+    def test_a_yes_counts_for_one_click_only(self):
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Send"))
+        for _ in range(2):
+            self.computer.use("click", {"items": "Send"})
+        self.assertEqual(self.ask.call_count, 2)
+
+    def use_mouse(self, *svg, share=1):
+        self.look(Window(1, "Untitled", "Paint", 7), item("area", "Canvas", box=(100, 200, 400, 300)))
+        with patch.object(tools, "share_changed", return_value=share):
+            return self.computer.use("mouse", {"shapes": list(svg)})
+
+    def test_the_mouse_follows_shapes_inside_the_area(self):
+        self.assertIn("area: Canvas (400 x 300)", self.use_mouse('<rect x="0" y="0" width="10" height="20"/>', '<path d="M 5 5"/>'))
+        hands = self.runtime.get_actuator()
+        hands.trace.assert_called_once_with([(100, 200), (110, 200), (110, 220), (100, 220), (100, 200)])
+        hands.click.assert_called_once_with(105, 205)
+
+    def test_the_mouse_never_leaves_the_area(self):
+        self.assertIn("400 x 300", self.use_mouse('<line x1="0" y1="0" x2="900" y2="5"/>'))
+        self.runtime.get_actuator().trace.assert_not_called()
+
+    def test_says_when_the_mouse_changed_nothing(self):
+        self.assertIn("NOT DONE", self.use_mouse('<circle cx="50" cy="50" r="10"/>', share=0))
+
+    def test_measures_how_much_of_a_drawing_really_appeared(self):
+        empty, half = Image.new("RGB", (100, 100), "white"), Image.new("RGB", (100, 100), "white")
+        ImageDraw.Draw(half).line([(10, 10), (90, 10)], fill="black")
+        shot = lambda image: Mock(image=image, scale=1, origin=(0, 0))
+        lines = [[(10, 10), (90, 10)], [(10, 80), (90, 80)]]
+        self.assertEqual(tools.share_changed(shot(empty), shot(half), lines), 0.5)
+
+    def test_reads_every_kind_of_shape(self):
+        svg = '<line x1="1" y1="1" x2="9" y2="9"/><circle cx="50" cy="50" r="10"/><polygon points="1,1 5,1 5,5"/><path d="M1 1 H 9 V 9 C 9 20 1 20 1 9 Z M 20 20 Q 30 10 40 20"/>'
+        found = shapes.lines(svg)
+        self.assertEqual([len(line) for line in found], [2, 25, 4, 16, 13])
+        self.assertEqual((found[3][-1], found[4][-1]), ((1, 1), (40, 20)))
+
+    def test_reads_arcs_and_small_letters(self):
+        circle = shapes.lines('<path d="M 10 50 A 40 40 0 1 1 90 50 a 40 40 0 1 1 -80 0"/>')[0]
+        self.assertTrue(all(abs((x - 50) ** 2 + (y - 50) ** 2 - 1600) < 1 for x, y in circle))
+        self.assertAlmostEqual(min(y for _, y in circle), 10)
+        self.assertAlmostEqual(max(y for _, y in circle), 90)
+        self.assertEqual(shapes.lines('<path d="m 10 10 l 5 0 v 5 z"/>'), [[(10, 10), (15, 10), (15, 15), (10, 10)]])
+
+    def test_says_what_it_cannot_draw(self):
+        for svg in ("<text>Hi</text>", '<path d="M 1 1 L 5"/>', "<rect"):
+            with self.subTest(svg), self.assertRaises(ValueError):
+                shapes.lines(svg)
+
+    def test_brackets_make_a_different_name(self):
+        """In WhatsApp, "You" is the user's profile and "Asha (You)" is their own chat."""
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "You", box=(10, 900, 50, 50)), item("listitem", "Asha (You) Message yourself", box=(80, 300, 500, 60)))
+        self.assertTrue(self.computer.use("click", {"items": ["(You)"]}).startswith("Clicked Asha (You)"))
+        self.assertTrue(self.computer.use("click", {"items": ["You"]}).startswith("Clicked You."))
+
+    def test_a_chat_is_found_by_its_name_alone(self):
+        row = [item("listitem", "Papa 10:42 Photo", box=(80, 300, 500, 80)), item("listitem", "Papa 10:42", box=(200, 310, 300, 30))]
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("listitem", "Mom 9:15 Ok", box=(80, 200, 500, 80)), *row)
+        with patch.object(choose, "choose") as prism:
+            self.assertTrue(self.computer.use("click", {"items": "Papa"}).startswith("Clicked Papa 10:42 Photo."))
+        prism.assert_not_called()
+
+    def test_never_guesses_between_two_people(self):
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("listitem", "Ravi Mehra 10:42", box=(80, 200, 500, 80)), item("listitem", "Ravi Kumar 9:15", box=(80, 300, 500, 80)))
+        happened = self.computer.use("click", {"items": "Ravi"})
+        for part in ("NOT DONE", "Ravi Mehra", "Ravi Kumar", "ask_user"):
+            self.assertIn(part, happened)
+        self.hands.click.assert_not_called()
+
+    def test_the_hint_in_an_empty_box_is_not_text(self):
+        self.assertTrue(eyes.only_a_hint("Search or start a new chat", "Search or start a new chat"))
+        self.assertTrue(eyes.only_a_hint("Type a message\n", "Type a message to Papa"))
+        for text, name in (("", "Search"), ("Kal milte hain", "Type a message to Papa"), ("Type", "Type a message to Papa"), ("\n", "Editor")):
+            with self.subTest(text):
+                self.assertFalse(eyes.only_a_hint(text, name))
+
+    def test_says_what_a_step_led_to(self):
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "You"))
         self.computer.use("read_screen", {})
-        self.look(Window(1, "Notes", "Notepad", 55), item("button", "Later"))
-        self.assertIn("Later", self.computer.use("read_screen", {}))
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "You"), item("text", "Profile"))
+        self.assertIn("New on the screen: text: Profile.", self.computer.use("press", {"key": "tab"}).split(agent.SCREEN)[0])
+        self.assertIn("same as before", self.computer.use("press", {"key": "tab"}).split(agent.SCREEN)[0])
 
-    def test_stays_out_of_private_apps(self):
-        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Papa"))
-        seen = self.computer.use("read_screen", {})
-        self.assertIn("private app", seen)
-        self.assertNotIn("Papa", seen)
+    def test_says_exactly_which_argument_is_wrong(self):
+        self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "hello", focused=True))
+        self.assertIn("Written", self.computer.use("write", {"text": "hello", "textbox": "Editor"}))  # it means box
+        self.assertIn("no 'colour'. It takes only: text, box, replace", self.computer.use("write", {"text": "hello", "colour": "red"}))
+        self.assertIn("text is missing", self.computer.use("write", {"box": "Editor"}))
 
-    def test_never_shows_or_overwrites_the_users_text(self):
-        self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "my private diary", focused=True))
-        self.assertNotIn("diary", self.computer.use("read_screen", {}))
-        with patch.object(tools.api, "type_text") as typed:
-            self.assertIn("NOT DONE", self.computer.use("write", {"text": "hello"}))
-        typed.assert_not_called()
+    def test_calling_asks_first(self):
+        self.ask.return_value = False
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Voice call"))
+        self.assertIn("NOT DONE", self.computer.use("click", {"items": "Voice call"}))
+        self.hands.click.assert_not_called()
 
     def test_emails_and_phone_numbers_are_hidden(self):
         self.look(Window(1, "Settings", "Settings", 7), item("button", "Asha asha.r@example.com"), item("text", "+91 98765 43210"), item("text", "Display is 540"))
@@ -70,67 +227,61 @@ class SafetyChecks(unittest.TestCase):
             self.assertNotIn(hidden, seen)
         self.assertIn("540", seen)
 
-    def test_browser_tabs_are_left_out(self):
-        self.look(
-            Window(1, "Private tab title", "Brave Browser", 7),
-            item("tab", "Other tab", box=(5, 5, 9, 9)), item("button", "Bookmark", box=(5, 140, 9, 9)), item("link", "Weather"),
-        )
-        seen = self.computer.use("read_screen", {})
-        self.assertIn("Weather", seen)
-        for hidden in ("Other tab", "Bookmark", "Private tab title"):
-            self.assertNotIn(hidden, seen)
-
-    def test_paying_and_deleting_are_blocked_without_asking(self):
-        for reason in (policy._PAY, policy._DELETE):
-            def risky(**place):
-                return {"ok": tools.api._task_confirmer.get()(f'Click "it"? {reason}'), "error": "no"}
-            with self.subTest(reason), patch.object(tools.api, "click", risky):
-                self.assertIn("never allowed", self.computer.use("click", {"items": "Save"}))
-        self.ask.assert_not_called()
-
-    def test_sending_asks_and_no_means_no(self):
+    def test_what_cannot_be_undone_asks_and_no_means_no(self):
         self.ask.return_value = False
-        def risky(**place):
-            yes = tools.api._task_confirmer.get()(f'Click "Send"? {policy._SEND}')
-            return {"ok": yes, "error": "You said no, so nothing was done."}
-        with patch.object(tools.api, "click", risky):
-            self.assertIn("You said no", self.computer.use("click", {"items": "Save"}))
+        for name in ("Pay now", "Delete", "Uninstall", "Restart now", "Send", "भेजें"):
+            self.ask.reset_mock()
+            self.look(Window(1, "Shop", "Brave", 7), item("button", name))
+            with self.subTest(name):
+                self.assertIn("said no", self.computer.use("click", {"items": name}))
+                self.ask.assert_called_once()
+        self.hands.click.assert_not_called()
+
+    def test_enter_in_a_chat_asks_but_not_in_a_search(self):
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("textbox", "Type a message to Papa", "hi", focused=True))
+        self.computer.use("press", {"key": "enter"})
         self.ask.assert_called_once()
+        self.ask.reset_mock()
+        self.look(Window(1, "Shop", "Brave", 7), item("textbox", "Search", "shoes", focused=True))
+        self.computer.use("press", {"key": "enter"})
+        self.ask.assert_not_called()
 
     def test_replacing_a_file_asks_first(self):
         self.ask.return_value = False
         self.look(Window(1, "Save", "Notepad", 7), item("text", "news.txt already exists."), item("button", "Yes"))
-        with patch.object(tools.api, "click") as clicked:
-            self.assertIn("does not want to replace", self.computer.use("click", {"items": "Yes"}))
-        clicked.assert_not_called()
+        self.assertIn("does not want to replace", self.computer.use("click", {"items": "Yes"}))
+        self.hands.click.assert_not_called()
 
     def test_wrong_text_is_not_called_a_success(self):
         self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "", focused=True))
-        with patch.object(tools.api, "type_text", return_value={"ok": True}):  # says ok, wrote nothing
-            self.assertIn("NOT DONE", self.computer.use("write", {"text": "hello"}))
+        self.assertIn("NOT DONE", self.computer.use("write", {"text": "hello"}))
 
     def test_greyed_out_items_are_not_swapped_for_another(self):
         self.look(Window(1, "Calc", "Calc", 7), item("button", "Clear", enabled=False), item("button", "Functions"))
-        with patch.object(tools.api, "click") as clicked:
-            self.assertIn("greyed out", self.computer.use("click", {"items": "Clear"}))
-        clicked.assert_not_called()
+        self.assertIn("greyed out", self.computer.use("click", {"items": "Clear"}))
+        self.hands.click.assert_not_called()
 
     def test_does_not_write_the_same_text_twice(self):
         self.computer.written = ["hello"]
         self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "hello", focused=True))
-        with patch.object(tools.api, "type_text") as typed:
-            self.assertIn("already there", self.computer.use("write", {"text": "hello"}))
-        typed.assert_not_called()
+        self.assertIn("already there", self.computer.use("write", {"text": "hello"}))
+        self.hands.type_text.assert_not_called()
 
     def test_clicks_a_list_and_stops_when_the_screen_changes(self):
         self.look(Window(1, "Calc", "Calc", 7), item("button", "Four"), item("button", "Five"))
-        with patch.object(tools.api, "click", return_value={"ok": True, "summary": "Clicked."}) as clicked:
+        with patch.object(choose, "choose", side_effect=lambda q, options, a: (len(options) - 1, 0.9)):  # none of these
             happened = self.computer.use("click", {"items": ["Four", "Five", "Pay", "Four"]})
-        self.assertEqual(clicked.call_count, 2)
+        self.assertEqual(self.hands.click.call_count, 2)
         self.assertIn("Stopped before 'Pay'", happened)
 
+    def test_only_harmless_clicks_in_the_middle_of_a_list_are_quick(self):
+        self.look(Window(1, "Calc", "Calc", 7), *[item("button", name) for name in ("Four", "Five", "Delete", "Equals")])
+        with patch.object(tools.Computer, "_touch", return_value=True) as careful:
+            self.computer.use("click", {"items": ["Four", "Five", "Delete", "Equals"]})
+        self.assertEqual(careful.call_count, 3)  # the first, the risky one and the last
+        self.hands.click.assert_called_once()
+
     def test_remembers_what_the_last_app_showed(self):
-        self.computer.opened = {7, 8}
         self.look(Window(1, "Calc", "Calculator", 7), item("text", "Display is 540"))
         self.computer.use("read_screen", {})
         self.look(Window(2, "Notes", "Notepad", 8), item("textbox", "Editor", ""))
@@ -144,10 +295,9 @@ class SafetyChecks(unittest.TestCase):
         self.assertTrue(happened.startswith("NOT DONE"))
         self.assertIn("button: Four", happened)
 
-    def test_other_keys_are_refused(self):
-        with patch.object(tools.api, "press_keys") as pressed:
-            self.assertIn("NOT DONE", self.computer.use("press", {"key": "alt+f4"}))
-        pressed.assert_not_called()
+    def test_any_key_can_be_pressed(self):
+        self.computer.use("press", {"key": "ctrl+shift+t"})
+        self.hands.press_keys.assert_called_once_with(["ctrl", "shift", "t"])
 
 
 class SourceChecks(unittest.TestCase):
@@ -245,17 +395,21 @@ class LoopChecks(unittest.TestCase):
                              "function": {"name": name, "arguments": json.dumps(arguments)}}]}
             for n, (name, arguments) in enumerate(calls)
         ]
-        turns = iter(replies)
+        turns = itertools.chain(replies, itertools.repeat(replies[-1]))  # the last answer stays the same
+        self.used = []
         answer = lambda *arguments: next(turns)
         with patch.object(agent, "think", answer), patch.object(agent, "closing_message", answer), patch.object(agent, "watch_escape"), \
-             patch.object(agent, "nothing_left", return_value=left), patch.object(agent, "looks_done", return_value=done), patch.object(agent, "Computer") as computer:
-            computer.return_value.use.return_value = happened
+             patch.object(agent, "watch_mouse"), patch.object(agent, "nothing_left", return_value=left), patch.object(agent, "looks_done", return_value=done), \
+             patch.object(agent, "second_look", return_value="it was not opened"), patch.object(agent, "Computer") as computer:
+            computer.return_value.use.side_effect = lambda name, arguments, ahead=False, more=False: self.used.append((name, ahead)) or happened
+            computer.return_value.picture.return_value = None
+            computer.return_value.came_up = []
             computer.return_value.with_sources = lambda text: text
             return agent.run("a task", show=lambda line: None)
 
     def test_finishes(self):
         result = self.run_with(("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))
-        self.assertEqual(result, agent.Result(True, "Ho gaya", 2))
+        self.assertEqual(result, agent.Result(True, "Ho gaya", 1))
 
     def test_stops_at_once_when_nothing_is_left(self):
         calls = (("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))
@@ -271,8 +425,8 @@ class LoopChecks(unittest.TestCase):
 
     def test_asks_again_without_a_tool(self):
         finish = {"id": "1", "type": "function", "function": {"name": "finish", "arguments": '{"worked": false, "message": "ok"}'}}
-        with patch.object(agent, "think", side_effect=[{"content": ""}, {"tool_calls": [finish]}]), \
-             patch.object(agent, "watch_escape"), patch.object(agent, "Computer"):
+        with patch.object(agent, "think", side_effect=[{"content": ""}, *[{"tool_calls": [finish]}] * 2]), \
+             patch.object(agent, "watch_escape"), patch.object(agent, "watch_mouse"), patch.object(agent, "Computer"):
             self.assertEqual(agent.run("a task", show=lambda line: None).message, "ok")
 
     def test_never_claims_success_without_doing_anything(self):
@@ -283,9 +437,64 @@ class LoopChecks(unittest.TestCase):
         finish = ("finish", {"worked": True, "message": "Ho gaya"})
         self.assertFalse(self.run_with(("open", {"name": "Notepad"}), finish, finish, finish, done=0.1).worked)
 
+    def test_the_model_judges_a_drawing_because_prism_only_reads_text(self):
+        calls = (("mouse", {"shapes": []}), ("finish", {"worked": True, "message": "Ghar ban gaya"}))
+        self.assertEqual(self.run_with(*calls, left=0.9, done=0.1).message, "Ghar ban gaya")
+
+    def test_remembers_its_own_thoughts(self):
+        """Without them it understood that a click was wrong, forgot it, and clicked there again."""
+        history = [("thought", {}, "I need my own chat."), ("click", {"items": ["You"]}, "Clicked You. New on the screen: text: Profile."),
+                   ("thought", {}, "That was my profile, not the chat."), ("note", {}, "Take another way.")]
+        asked = str(agent.question("a task", "hi-IN", history, ""))
+        for part in ("You thought: I need my own chat.", "1. click", "text: Profile", "You thought: That was my profile", "NOTE: Take another way."):
+            self.assertIn(part, asked)
+        self.assertEqual(agent.count_steps(history), 1)
+        self.assertEqual(len(agent.what_was_done(history)), 1)  # Prism judges what was done, not what was thought
+
+    def test_does_not_give_up_after_the_first_way(self):
+        no = ("finish", {"worked": False, "message": "Nahi hua"})
+        result = self.run_with(("click", {"items": ["x"]}), no, ("open", {"name": "X"}), ("finish", {"worked": True, "message": "Ho gaya"}))
+        self.assertEqual((result.message, len(self.used)), ("Ho gaya", 2))
+        self.assertEqual(self.run_with(("click", {"items": ["x"]}), no).message, "Nahi hua")  # it may give up the second time
+
+    def test_a_no_from_the_user_is_final(self):
+        calls = (("click", {"items": ["Send"]}), ("finish", {"worked": False, "message": "Theek hai"}), ("open", {"name": "X"}))
+        self.assertEqual(self.run_with(*calls, happened="NOT DONE: the user said no, so nothing was done.").message, "Theek hai")
+        self.assertEqual(len(self.used), 1)
+
     def test_stops_when_stuck(self):
-        result = self.run_with(*[("click", {"items": ["x"]})] * 5, happened="NOT DONE: no")
-        self.assertEqual((result.worked, result.steps), (False, 3))
+        result = self.run_with(*[("click", {"items": ["x"]})] * 9, happened="NOT DONE: no")
+        self.assertEqual((result.worked, len(self.used)), (False, 6))  # a hint after three, and the end after six
+
+    def test_notices_every_kind_of_circle(self):
+        pause, play, other = ("click", "Pause", "s1"), ("click", "Play", "s2"), ("open", "x", "s3")
+        self.assertEqual(agent.going_in_circles([pause, play, pause, play]), 2)
+        self.assertEqual(agent.going_in_circles([other, pause, play, other, pause, play]), 3)
+        self.assertEqual(agent.going_in_circles([pause, play, other, play]), 0)
+        self.assertEqual(agent.going_in_circles([("scroll", "", "page 1"), ("scroll", "", "page 2"), ("scroll", "", "page 3")]), 0)
+        self.assertEqual(agent.without_numbers("0:08 of 3:42"), agent.without_numbers("0:31 of 3:42"))
+
+    def test_runs_several_steps_from_one_answer(self):
+        steps = [{"do": "open", "name": "Notepad"}, {"do": "write", "text": "hi"}, {"do": "finish", "worked": True, "message": "Ho gaya"}]
+        self.assertTrue(self.run_with(("do_steps", {"reason": "", "steps": steps})).worked)
+        self.assertEqual(self.used, [("open", False), ("write", True)])  # the second was chosen ahead
+
+    def test_drops_the_rest_after_a_failure_or_a_step_that_finds_something_out(self):
+        rest = [{"do": "write", "text": "956"}, {"do": "finish", "worked": True, "message": "Ho gaya"}]
+        stop = ("finish", {"worked": False, "message": "Nahi hua"})
+        self.run_with(("do_steps", {"steps": [{"do": "read_screen"}, *rest]}), stop)
+        self.assertEqual(self.used, [("read_screen", False)])
+        self.run_with(("do_steps", {"steps": [{"do": "click", "items": ["x"]}, *rest]}), stop, happened="NOT DONE: no")
+        self.assertEqual(self.used, [("click", False)])
+
+    def test_opens_an_app_at_once_only_when_that_is_all(self):
+        for said, wanted in (("Open Calculator", "Calculator"), ("Munji, can you open the Clock app for me?", "Clock"), ("Open Paint and draw a house", None), ("What is open now?", None)):
+            with self.subTest(said), patch.object(agent, "named_app", side_effect=lambda name: name in ("Calculator", "Clock", "Paint")):
+                computer = Mock(use=Mock(return_value="It is open."))
+                done = agent.instant(said, computer, lambda line: None)
+                self.assertEqual(bool(done), wanted is not None)
+                if wanted:
+                    computer.use.assert_called_once_with("open", {"name": wanted})
 
     def test_the_question_has_the_steps_and_the_screen(self):
         asked = agent.question("a task", "hi-IN", [("open", {"name": "X"}, "X is open.")], "X is open.\nSCREEN NOW: X\nbutton: Go")

@@ -23,9 +23,13 @@ NOTE: You type the request for now. The voice button works by itself,
 but it is not connected to the tasks yet.
 
 - While it works, keep your hands off the mouse and keyboard.
-- Press Escape twice quickly to stop it.
-- The text of the windows it opens is sent to Sarvam, and sometimes
-  the names of your installed apps. Your other windows are not read.
+- Press Escape twice quickly to stop it. If you move the mouse, it
+  waits until you are done.
+- It can use any app, and it asks before anything hard to undo, such
+  as paying, deleting or sending.
+- The text of the windows it uses is sent to Sarvam, and sometimes the
+  names of your installed apps. When it is stuck, it also sends a
+  picture of the window. Close anything private first.
 ======================================================================
 """
 

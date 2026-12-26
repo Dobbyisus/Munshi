@@ -5,8 +5,8 @@ from munshi.sarvam import choose
 SURE = 0.85  # below this we click nothing. In our tests, wrong picks scored up to 0.77
 DONE = 0.7  # below this we don't call a task finished. In our tests, right results scored 0.79 or
 # more and wrong ones 0.57 or less
-NOTHING_LEFT = 0.6  # above this we stop. In our tests, finished tasks scored 0.71 or more and
-# unfinished ones 0.07 or less
+NOTHING_LEFT = 0.87  # above this we stop at once. Below it, the step model looks as well. In our tests,
+# finished tasks scored 0.89 or more, and one that wasn't finished scored 0.82
 MOST = 250  # Prism takes at most 255 options
 
 

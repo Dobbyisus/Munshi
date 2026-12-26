@@ -121,6 +121,7 @@ The request and what happened so far in, one tool call out. In `munshi/agent.py`
 - [x] Give it the tools, one call at a time. Leave `tool_choice` on `auto`: with `required` it did no thinking at all and ignored the steps so far
 - [x] Show it what each tool really did, then ask again
 - [x] Ask a fresh question at every step, with the task, the steps so far and the screen now. In one long conversation it copied its own messages and got stuck
+- [x] Show it its own earlier thoughts, and what every step brought on the screen. Without them it made the same wrong click again and again
 
 **Done when:** it finishes a few different requests in different apps, with no code written for any of them. Notepad, Calculator and Settings worked on 25 Dec.
 
@@ -129,10 +130,11 @@ The request and what happened so far in, one tool call out. In `munshi/agent.py`
 Current window in, list of buttons and text out.
 
 - [x] Pin the localdive version
-- [x] Get the list for the window in front. localdive misses plain text, menus and Notepad's text area, so `munshi/eyes.py` adds them
+- [x] Get the list for the window in front. localdive misses plain text, rows and Notepad's text area, so `munshi/eyes.py` has its own reader
 - [ ] Trim it to what is useful, within Prism's limit of 255 options
-- [x] Read only windows that Munshi opened for this task, and leave out browser tabs and bookmarks. The browser tells us where its page is, because a fixed height missed the bookmarks bar
-- [x] Say that a box has text without sending text that Munshi didn't write
+- [x] Read whichever window is in front, including browser tabs, chats and mail
+- [x] Read only what is visible. One look at WhatsApp went from about 16 to 0.3 seconds on 26 Dec, and it now includes the list of chats, which was missing before
+- [x] Read the text in boxes, also the user's own, because many tasks need it. Never from a password box
 - [x] Hide emails and long numbers. Names can still be seen, such as the account name in Settings
 - [ ] Notice when the list is empty or useless
 
@@ -142,8 +144,18 @@ Current window in, list of buttons and text out.
 
 Only used when the list fails. Leave this until the main path works.
 
-- [ ] Find out whether common tasks need it
-- [ ] If so, try `qwen38-27b` through Sarvam's API
+- [x] Find out if it makes Munshi faster. It doesn't: reading the list is just as quick, and exact
+- [x] Compare the models at finding 16 buttons in pictures of Calculator and Clock:
+
+| Model | Found | Usual time |
+|---|---|---|
+| `qwen38-27b`, no thinking | 15 of 16 | 0.30 s |
+| `gemma4` | 14 of 16 | 0.28 s |
+| `deepseekv4.1-flash-1017-interactive`, no thinking | 13 of 16 | 0.35 s |
+| `glm5.3-flash`, low thinking | 11 of 16 | 0.48 s |
+
+- [x] Use a picture when Munshi is stuck, or when an app lists almost nothing. Gemma then clicks by position: 14 of 15 right in our test, on a scale of 0 to 1000. In pixels it was 4 of 15
+- [ ] Try it in Spotify, which lists only 4 items
 
 ### 3b. Watch for screen changes (later)
 
@@ -175,9 +187,13 @@ The tools: open, click, write and press a key. In `munshi/tools.py`.
 - [x] Find and open any app in the Start menu, in `munshi/apps.py`. The list comes from Windows itself, so it suits any PC, language and number of apps. 18 different apps opened on 26 Dec, old-style and Store apps
 - [x] When it isn't sure which app is meant, open nothing and offer the closest names
 - [x] Wait until a newly opened app stops changing before reading it
-- [x] Block paying, deleting, installing and shutting down in code, using localdive's word lists. Tested with pretend screens only
+- [x] Ask before paying, deleting, installing and shutting down, using localdive's word lists. Tested with pretend screens only
 - [ ] Refuse to type passwords or OTPs. localdive asks first for password boxes, but we should refuse
-- [x] Never write over text that Munshi didn't write
+- [x] Add new text after the user's own text. Replacing a page of it asks first
+- [x] Move the mouse along shapes in any app, to draw, drag or click a spot. On 26 Dec a house in Paint and a cat on excalidraw.com came out complete, in about 10 seconds each
+- [ ] Areas that an app doesn't tell Windows about. On jspaint.app Munshi couldn't find the canvas, and stopped
+- [ ] Colours and filling in. Drawings are simple outlines for now
+- [x] Ask before a risky click by the name of the item we mean. In WhatsApp, localdive took "Send" for the button next to it, so a second try was sent without asking again
 - [x] Pressing Escape twice stops it. A visible Stop button is still missing
 
 **Done when:** the Notepad actions work, and a blocked action is refused.
@@ -225,7 +241,11 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 
 Gemma 4 picks a tool, code checks that it is safe, the tool runs, and Gemma sees the result. Repeat until it is finished. In `munshi/agent.py`.
 
-- [x] At most 25 steps
+- [x] At most 30 steps
+- [x] Plan several steps in one answer. Gemma ignores a request for several tool calls, but fills a list of steps
+- [x] Notice circles of 1 to 4 steps, give a hint and a picture, then stop. YouTube once went play, pause, play for 89 seconds
+- [x] Wait while the user moves the mouse
+- [x] Never use a web address that Gemma made up. It has to come from the user, a search or the screen
 - [x] Stop as soon as the task is done. 105B often thought for many seconds about whether it was finished, then answered nothing. Prism checks after every step in about 0.1 seconds. Finished tasks scored 0.71 or more, unfinished ones 0.07 or less
 - [x] Click several items in one go when the model already knows them, such as a whole sum. After the first, only exact names count
 - [x] Show the screen after a failed step too. Without it, the model thought nothing was open and started again
@@ -276,10 +296,10 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 **Then test on Windows, with the real task**
 
 - [ ] Speak three different requests, from click to result
-- [ ] The button never covers what Munshi needs to click. If it does, hide it while Munshi works
-- [ ] Munshi doesn't mistake its own button for the window in front
+- [x] The button never covers what Munshi needs to click. While Munshi works, clicks go through it
+- [x] Munshi doesn't mistake its own button for the window in front
 - [ ] Escape twice stops the task, and the next request still works
-- [ ] A yes or no question from Munshi appears and can be answered
+- [x] A yes or no question from Munshi appears and can be answered
 - [ ] Let `start.bat` start the button, and update `README.md` and `munshi/__main__.py`, which say that voice isn't connected
 
 **Done when:** three different spoken requests work on Windows, one after another, without restarting.
@@ -302,15 +322,16 @@ Planned for 28 Dec. Hindi in Devanagari comes first.
 
 ## 10. Chat apps
 
-Let the general tools work in chat apps such as WhatsApp. For now they refuse to read them, until names can be matched without sending the chat list to Sarvam.
+Let the general tools work in chat apps such as WhatsApp. They may now read and write there. On 26 Dec Munshi opened WhatsApp and found the right chat, but the message was not finished, because each look was very slow. Later that day the tools opened WhatsApp, found the user's own chat, wrote a line and checked it in 13 seconds, without sending it. Then a spoken request sent a real message to the right person.
 
 - [x] Check that localdive can read WhatsApp for Windows, open the user's own chat and paste into it, without sending anything. Passed on 25 Dec
-- [ ] Check that it can find another chat by name, without sending anything
+- [x] Check that it can find another chat by name, without sending anything. All 8 chats on the screen were found by name alone, reading only
 
 **What we learned about WhatsApp for Windows**
 
 - The first read can come back empty. Allow about 5 seconds and try again.
-- "New chat" lists the user's own chat, marked "(You)".
+- "New chat" lists the user's own chat, marked "(You)". The button "You" at the side is their profile.
+- An empty search box gives its own hint, "Search or start a new chat", as its text.
 - The message box is labelled "Type a message to" and a name, but without "(You)". The top bar button is labelled "Contact info", the name, then "(You)". Check that both show the same name before pasting.
 - Check that the message box is empty first, so we never overwrite a message the user started.
 - These labels are for WhatsApp in English. Other languages will have different ones.
@@ -318,7 +339,7 @@ Let the general tools work in chat apps such as WhatsApp. For now they refuse to
 **Then build it**
 
 - [ ] Find a person or group by exact name. If two match, or none, ask
-- [ ] Before sending, show the full message and every name, and ask
+- [x] Before sending, show the full message and the name on the message box, and ask. Tested with a pretend screen only
 - [ ] Check the chosen names again, in code, just before sending
 - [ ] The user presses Send themselves
 
@@ -326,7 +347,7 @@ Let the general tools work in chat apps such as WhatsApp. For now they refuse to
 
 - WhatsApp's rules are against bulk and automatic messages, and accounts can be banned: https://faq.whatsapp.com/5957850900902049/. So Munshi prepares the message and a person sends it, to a few people they know.
 - Test with our own numbers and a test group only.
-- Don't send chat lists or other messages to Sarvam. Match names on the PC.
+- The chats on screen are sent to Sarvam while Munshi works there, so say so wherever people start it.
 
 **Done when:** a message reaches the right test chat, and a wrong name is caught before sending.
 
@@ -335,7 +356,11 @@ Let the general tools work in chat apps such as WhatsApp. For now they refuse to
 Munshi must work without any code written for one task.
 
 - [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, moving an answer from Calculator to Notepad, opening apps by loose descriptions, the temperature in Weather, and finding the PC's memory in Settings work
-- [ ] Scroll. Munshi can only press Page Down, and gets stuck when what it needs is further down
+- [x] Scroll, and click items further down by name
+- [x] A test of 32 tasks, checked by code, in `tests/task_bench.py`. On 26 Dec: 23 worked before the changes, 31 in the last full run, 9 seconds each. After that run we fixed the one that failed
+- [ ] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. It is fixed in a pretend WhatsApp, but not tried live yet
+- [ ] Try Spotify and Escape with the new code
+- [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. And "on this website", where it asks for the address instead of looking at the screen
 - [ ] Fix what several tasks share, not one task at a time
 - [ ] When Munshi can't do something, it says so simply and stops
 
@@ -364,6 +389,15 @@ Then we compared models on the same live requests. All five worked with Gemma 4 
 - 105B's thinking was more than half of the time. Its `reasoning_effort` setting hardly changes how long it thinks
 - Keeping the connection to Sarvam open saves about 0.3 seconds a step
 
+On 26 Dec we timed every part of a step. Nearly all the waiting was in looking at the screen and in pauses after clicks, not in the models. One run each:
+
+| What | Before | After |
+|---|---|---|
+| One look at WhatsApp | about 16 s | 0.3 s |
+| One look at other apps | 0.05 to 0.25 s | 0.03 to 0.16 s |
+| A sum in Calculator, 9 clicks | 15.9 s | 7.4 s |
+| A line in a new Notepad page | 6.8 s | 5.4 s |
+
 ## Known localdive problems
 
 Reported by one Windows 11 user on version 0.2.5. Source: https://github.com/EschatiaLabs/localdive/issues/350
@@ -391,6 +425,12 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 26 Dec 2026 | The text in boxes goes to Sarvam, also the user's own, and so does a picture of the window when Munshi is stuck | Without it, Munshi couldn't read a value, work on a text the user wrote, or see why it was stuck |
+| 26 Dec 2026 | Keep Gemma for the steps. Four other models failed most of the same tricky moments | Better instructions took Gemma from 76% to 94% on them. GLM-5.3 Flash reached 98%, but was no better in live tasks |
+| 26 Dec 2026 | No extra model or extra call for one kind of task. Gemma draws with a general mouse tool, in the question it gets anyway | Another model drew better, but a chain of models for drawing alone would be slower, harder to explain and no use to other tasks |
+| 26 Dec 2026 | In a list of clicks, don't wait after the middle ones when the next item is already visible and the click is harmless. The first and last clicks still wait | Each wait took about a second. This changes the 25 Dec decision to keep all of localdive's waits |
+| 26 Dec 2026 | No vision model for speed. Later, perhaps, for apps that show Windows no buttons | In our test it was no quicker than reading the list, and it missed 1 or 2 buttons in 16 |
+| 26 Dec 2026 | Munshi may use every app, window and key, for everyone. Instead of refusing, it asks before anything hard to undo. This replaces the earlier rules that blocked chats, payments and deleting | Refusals stopped real requests, such as a WhatsApp message. A misheard word still can't pay, delete or send by itself |
 | 26 Dec 2026 | Nothing may depend on our own PCs: not the language, the screen, the browser or the installed apps | Munshi should work on any Windows 10 or 11 PC |
 | 26 Dec 2026 | Keep localdive. We looked at zero-dive and Benson | Both are whole apps, not parts we can use, and neither is made for Hindi. We borrowed one idea from zero-dive |
 | 25 Dec 2026 | Gemma 4 picks the steps instead of Sarvam 105B. 105B writes the closing message | Faster and steadier in live tests. It costs about twice as much a step |

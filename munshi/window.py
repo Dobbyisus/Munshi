@@ -113,6 +113,8 @@ class MunshiButton:
         self.message = message
         self.draw_bubble(message or BUBBLE[state], colour)
         self.draw_flower()
+        if IS_WINDOWS:  # while Munshi works, its own clicks must reach the app under the flower
+            let_clicks_through(int(self.root.wm_frame(), 16), state == WORKING)
         if message and state == READY:
             seconds = 5 + len(message.split()) * 0.4  # longer text stays longer
             self.hide_timer = self.root.after(int(seconds * 1000), lambda: self.show(READY))
@@ -318,6 +320,20 @@ def never_take_the_keyboard(window):
     set_style.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LONG)
     extended_style, no_activate = -20, 0x08000000
     set_style(window, extended_style, get_style(window, extended_style) | no_activate)
+
+
+def let_clicks_through(window, on):
+    """While this is on, a click on Munshi's button lands on whatever is under it."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    get_style, set_style = user32.GetWindowLongW, user32.SetWindowLongW
+    get_style.argtypes = (wintypes.HWND, ctypes.c_int)
+    set_style.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LONG)
+    extended_style, click_through = -20, 0x20
+    style = get_style(window, extended_style)
+    set_style(window, extended_style, style | click_through if on else style & ~click_through)
 
 
 if __name__ == "__main__":
