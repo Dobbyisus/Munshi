@@ -19,13 +19,19 @@ import sounddevice as sd
 
 from munshi.listen import ListenError, Recorder, to_english
 
-READY, LISTENING, THINKING = "ready", "listening", "thinking"
-BUBBLE = {READY: "Bolo", LISTENING: "Sun raha hoon…", THINKING: "Samajh raha hoon…"}
+READY, LISTENING, THINKING, WORKING = "ready", "listening", "thinking", "working"
+BUBBLE = {
+    READY: "Bolo",
+    LISTENING: "Sun raha hoon…",
+    THINKING: "Samajh raha hoon…",
+    WORKING: "Kaam kar raha hoon…",
+}
 # Flower colours in each state: outer petals, inner petals, middle.
 PETALS = {
     READY: ("#F57C00", "#FF9800", "#E65100"),
     LISTENING: ("#D32F2F", "#EF5350", "#B71C1C"),
     THINKING: ("#757575", "#9E9E9E", "#424242"),
+    WORKING: ("#2E7D32", "#66BB6A", "#1B5E20"),
 }
 DARK, RED, WHITE = "#202124", "#C62828", "#FFFFFF"
 
@@ -43,7 +49,7 @@ IS_WINDOWS = sys.platform == "win32"
 
 
 class MunshiButton:
-    """on_heard is called with what the user said. The Plan block will connect here."""
+    """on_heard is called with what the user said. munshi/voice.py connects the tasks here."""
 
     def __init__(self, on_heard=None):
         self.on_heard = on_heard
@@ -97,7 +103,8 @@ class MunshiButton:
     # ---- What the user sees ----
 
     def show(self, state, message="", colour=DARK):
-        """Change the state. A message replaces the usual bubble text for a while."""
+        """Change the state. A message replaces the usual bubble text.
+        When Munshi is ready, the message goes away by itself after a while."""
         if self.hide_timer:
             self.root.after_cancel(self.hide_timer)
             self.hide_timer = None
@@ -106,7 +113,7 @@ class MunshiButton:
         self.message = message
         self.draw_bubble(message or BUBBLE[state], colour)
         self.draw_flower()
-        if message:
+        if message and state == READY:
             seconds = 5 + len(message.split()) * 0.4  # longer text stays longer
             self.hide_timer = self.root.after(int(seconds * 1000), lambda: self.show(READY))
         if state != READY and not was_moving:
@@ -158,6 +165,7 @@ class MunshiButton:
         x, y, r = self.size(WIDTH) / 2, self.size(FLOWER_Y), self.size(FLOWER)
         if self.state == LISTENING:
             r *= 1 + 0.08 * math.sin(self.moves / 4)  # gently grow and shrink
+        turn = self.moves / 30 if self.state == WORKING else 0  # slowly turn round
 
         def circle(cx, cy, radius, colour):
             self.canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius,
@@ -166,11 +174,11 @@ class MunshiButton:
         for petals, distance, radius, colour in ((12, 0.76, 0.24, outer), (10, 0.52, 0.22, inner)):
             circle(x, y, r * distance, colour)
             for n in range(petals):
-                angle = 2 * math.pi * n / petals
+                angle = 2 * math.pi * n / petals + turn
                 circle(x + r * distance * math.cos(angle), y + r * distance * math.sin(angle), r * radius, colour)
         circle(x, y, r * 0.48, centre)
 
-        if self.state == THINKING:
+        if self.state in (THINKING, WORKING):
             for n in (-1, 0, 1):  # three dots that hop one after another
                 hop = max(0, math.sin(self.moves / 3 - n - 1)) * r * 0.12
                 circle(x + n * r * 0.24, y - hop, r * 0.08, WHITE)
@@ -220,7 +228,7 @@ class MunshiButton:
             self.start_listening()
         elif self.state == LISTENING:
             self.finish_listening()
-        # While thinking, a press does nothing.
+        # While thinking or working, a press does nothing.
 
     def start_listening(self):
         try:

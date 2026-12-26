@@ -1,0 +1,122 @@
+"""Automatic checks for joining the voice button to the tasks. They use a pretend task,
+so nothing is recorded, sent, clicked or charged. Run them from the project folder:
+
+    .venv/bin/python -m unittest tests.voice_checks         (Mac)
+    .venv\\Scripts\\python -m unittest tests.voice_checks     (Windows)
+"""
+
+import logging
+import threading
+import time
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from munshi import window
+from munshi.listen import Heard
+from munshi.voice import Voice
+from munshi.window import LISTENING, READY, RED, WORKING
+
+
+class VoiceChecks(unittest.TestCase):
+    def setUp(self):
+        self.asked = []  # what the pretend task was given
+        self.finish = threading.Event()  # the pretend task waits for this
+        self.result = SimpleNamespace(worked=True, message="Ho gaya.")
+        self.voice = Voice(self.pretend_task)
+        self.button = self.voice.button
+        self.button.recorder = Mock(is_recording=True)
+        self.addCleanup(self.close_button)
+
+    def pretend_task(self, request, language):
+        self.asked.append((request, language))
+        self.assertIsNot(threading.current_thread(), threading.main_thread())
+        self.finish.wait(5)
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+    def close_button(self):
+        self.finish.set()
+        self.button.show(READY)  # let the flower stop moving first
+        self.keep_going(0.15)
+        self.button.root.destroy()
+
+    def keep_going(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.button.root.update()
+            time.sleep(0.01)
+
+    def wait_for(self, state):
+        end = time.monotonic() + 5
+        while self.button.state != state and time.monotonic() < end:
+            self.keep_going(0.02)
+        self.assertEqual(self.button.state, state)
+
+    def speak(self, text="Open Calculator", language="hi-IN"):
+        """Click, speak, click, and wait until the task has started."""
+        with patch.object(window, "to_english", return_value=Heard(text, language)):
+            self.button.press()
+            self.button.press()
+            self.wait_for(WORKING)
+
+    def test_a_spoken_request_gets_done(self):
+        self.speak()
+        self.assertIn("Open Calculator", self.button.message)
+        self.finish.set()
+        self.wait_for(READY)
+        self.assertEqual(self.asked, [("Open Calculator", "hi-IN")])
+        self.assertEqual(self.button.message, "Ho gaya.")
+
+    def test_the_button_keeps_moving_and_ignores_clicks_while_working(self):
+        self.speak()
+        moves = self.button.moves
+        self.button.press()
+        self.keep_going(0.3)
+        self.assertEqual(self.button.state, WORKING)
+        self.assertGreater(self.button.moves, moves)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_failed_task_is_shown_in_red(self):
+        self.result = SimpleNamespace(worked=False, message="App nahi mila.")
+        self.speak()
+        self.finish.set()
+        with patch.object(self.button, "show", wraps=self.button.show) as show:
+            self.wait_for(READY)
+        show.assert_called_once_with(READY, "App nahi mila.", colour=RED)
+
+    def test_after_a_crash_the_user_can_try_again(self):
+        self.result = ValueError("pretend crash")
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        self.speak()
+        self.finish.set()
+        self.wait_for(READY)
+        self.assertIn("Phir se boliye", self.button.message)
+        self.result = SimpleNamespace(worked=True, message="Ab ho gaya.")
+        self.speak("Open Notepad")
+        self.wait_for(READY)
+        self.assertEqual(self.button.message, "Ab ho gaya.")
+
+    def test_unknown_language_becomes_hindi(self):
+        self.speak(language=None)
+        self.assertEqual(self.asked, [("Open Calculator", "hi-IN")])
+
+    def test_no_message_still_tells_the_user(self):
+        self.result = SimpleNamespace(worked=True, message="")
+        self.speak()
+        self.finish.set()
+        self.wait_for(READY)
+        self.assertEqual(self.button.message, "Kaam ho gaya.")
+
+    def test_can_listen_again_afterwards(self):
+        self.speak()
+        self.finish.set()
+        self.wait_for(READY)
+        self.button.press()
+        self.assertEqual(self.button.state, LISTENING)
+
+
+if __name__ == "__main__":
+    unittest.main()
