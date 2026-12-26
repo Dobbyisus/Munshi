@@ -4,12 +4,17 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: The README shows where we are
+
+- **What:** `README.md` has the results of the last full test, a list of what works and what doesn't yet, and how to start Munshi by voice. The start window no longer says that voice isn't connected.
+- **For you:** in block 8b, only `start.bat` still has to start the button. When something under "Where we are" changes, update it.
+
 ## 26 Dec 2026: Munshi remembers what it learned, so it stops going in circles
 
 - **What:** Gemma now sees its own earlier thoughts, and code adds to every step what it brought on the screen. A name must fit one item: "(You)" is no longer the same as "You", and with two Ravis Munshi asks. It doesn't give up after the first way any more.
 - **Why:** asked to message the user on WhatsApp, it clicked "You", which is the profile, again and again. Each time it understood the mistake, and our code threw that thought away before the next question.
 - **Also fixed:** WhatsApp's empty search box gives its own hint as text, so Munshi thought the user had written there and left it alone. A wrong argument now gets a clear answer, because "wrong or missing arguments" made it try the same again.
-- **Tested:** in a pretend WhatsApp with the real model. The old code failed all 3 times. The new code worked in every run, and now needs about 4 seconds. In the real WhatsApp we only read the window, so it still needs a live try.
+- **Tested:** in a pretend WhatsApp with the real model. The old code failed all 3 times. The new code worked in every run, and now needs about 4 seconds. It then worked in the real WhatsApp too, by voice.
 - **For you:** `story` in `munshi/agent.py`, and `alike`, `fitting` and `_what_changed` in `munshi/tools.py`. `munshi/voice.py` and `munshi/window.py` didn't change.
 
 ## 26 Dec 2026: More reliable, with ideas from Benson and Skydrift

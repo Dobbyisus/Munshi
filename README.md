@@ -12,23 +12,35 @@ A munshi was the person you went to when something needed reading, writing or so
 
 **There is no fixed list of tasks, and no code written for any one task or app.** Munshi has a few general tools: open, read the screen, click, write, press a key, scroll, move the mouse, look something up and ask you. For each request, it plans the next few steps by itself.
 
-Some requests we have run on a real Windows PC:
+Some requests from our last full test, on a real Windows PC:
 
-| Ask | What Munshi does | Time |
+| For | We asked | Time |
 |---|---|---|
-| "मुझे आज की news बताओ और points में लिख दो" | Reads today's news from trusted sources and writes it in Notepad in Hindi, with the source beside each point | 12 s |
-| "Calculator mein 1275 guna 16 karo, phir jawab Notepad mein likh do" | Does the sum in one app and writes the answer in another | 18 s |
-| "Settings mein text ka size badhane wali jagah kholo" | Finds the right page in Settings | 7 s |
-| "Notepad mein ek naya note banao: kal subah 9 baje doctor ke paas jaana hai" | Writes the note on a new page, and leaves your other notes alone | 7 s |
-| "Drawing karne wala app kholo" | Finds the app you mean among everything installed, and opens Paint | 4 s |
+| Sums | "Add 367 and 589 in Calculator and write the answer in Notepad" | 7 s |
+| News | "Write today's news in Notepad in points" (in Hindi, with the source beside each point) | 11 s |
+| Notes | "Make a list in Notepad: milk, bread, eggs and tea" | 3 s |
+| Files | "Write 'Munshi test' in Notepad and save it in Documents with the name munshi-bench" | 16 s |
+| Settings | "Open the place in Settings where I can make the text bigger, but don't change anything" | 7 s |
+| Websites | "Open the Wikipedia page about the Taj Mahal" | 7 s |
+| Music | "Play a song by Arijit Singh on YouTube" | 15 s |
+| Questions | "What is the temperature in Delhi right now?" | 9 s |
+| This PC | "How much free space is left on my C drive?" | 3 s |
+| Drawing | "Open Paint and draw a small house for me" | 22 s |
 
-Times are from single runs with typed requests.
+We typed these in English, because that is what Munshi works with after it turns your speech into text. Times are from single runs.
+
+## Where we are
+
+As of 26 December 2026:
+
+- **Works when you type:** 31 of 32 everyday tasks, in 9 seconds on average. Code checked every result, not a model. This was one run of each task on one PC. We have improved Munshi since then, and haven't repeated all 32.
+- **Works by voice too:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat.
+- **Doesn't work well yet:** opening a folder inside another folder, where Munshi may say that it is open when it isn't. Requests about "this website", where it may ask for the address instead of looking at the page. Drawings are outlines only, without colour.
+- **Not built yet:** spoken replies. Munshi answers on the screen.
 
 ## Run it yourself
 
-> **What works in this update:** you **type** a request, and Munshi does it on your screen.
->
-> **Not connected yet: voice.** Munshi can already turn speech into text, but that part is still separate, so you can't speak a task yet. You can try it on its own in step 5.
+> **You can type or speak.** `start.bat` is for typing, and the easiest way to start. To speak, do steps 1 to 3 first, then go to step 5.
 
 You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads/) and a [Sarvam API key](https://indus.sarvam.ai/key-management). We tested on Windows 11 in English.
 
@@ -47,11 +59,13 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
     Press **Escape twice** to stop it at any time.
 
-5. **Try the voice part on its own.** Open a terminal in the Munshi folder and run this. Click the orange flower, speak in Hindi or Hinglish, and click it again. It shows what it heard, in English:
+5. **Speak instead of typing.** Open a terminal in the Munshi folder and run this:
 
     ```powershell
-    .venv\Scripts\python -m munshi.window
+    .venv\Scripts\python -m munshi.voice
     ```
+
+    An orange flower appears at the top right. Click it, ask for something in Hindi or Hinglish, and click it again. It shows what it heard, turns green while it works, and then shows the result. Drag it to move it, and right-click to close it.
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
@@ -76,9 +90,9 @@ flowchart LR
     G -- "done" --> H["105B tells you<br/>in your language"]
 ```
 
-For now, a typed request goes straight to Gemma 4. Saaras joins in once the voice button is connected.
+A typed request goes straight to Gemma 4.
 
-Munshi reads the screen as text, using the same list of buttons and labels that Windows gives to screen readers. Where text says nothing, such as a drawing, Gemma 4 also gets a picture. It plans a few steps at a time, checks what each one did, and plans again when something is different from what it expected.
+Munshi reads the screen as text, using the same list of buttons and labels that Windows gives to screen readers. Where text says nothing, such as a drawing, Gemma 4 also gets a picture. It plans a few steps at a time, checks what each one did, and plans again when something is different from what it expected. It remembers where every step led and what it learned from it, so it tries another way instead of repeating a mistake.
 
 ## How it uses Sarvam
 
@@ -89,7 +103,7 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 | **Sarvam 105B** | Writes the closing message to the user in their language |
 | **Token Factory** | Runs Gemma 4, which plans the steps |
 
-**Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now Munshi only says "done" when Prism agrees from what is on the screen. In our tests, finished tasks scored 0.71 or more and unfinished ones 0.07 or less, and each check takes about 0.1 seconds.
+**Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now our code asks Prism, which judges from the steps and the screen in about 0.1 seconds. When Prism isn't sure, Gemma takes a second look, and it also judges drawings, because Prism only reads text. In our live tests, right results scored 0.79 or more and wrong ones 0.57 or less. It isn't perfect: later, it accepted a folder that was only selected, not opened.
 
 **Why Gemma 4 picks the steps:** we ran the same tasks live with Sarvam's 105B models and with Gemma 4. Gemma was faster overall and made no wasted steps on the four tasks both could finish. The model is a single setting, so it is easy to change.
 

@@ -82,7 +82,7 @@ Munshi itself, from the keyboard. Judges start it by double-clicking `start.bat`
 .venv\Scripts\python -m munshi
 ```
 
-Munshi by voice. Click the flower, speak, and click again. It takes over the mouse and keyboard, so warn your user first. Not tried on Windows yet:
+Munshi by voice. Click the flower, speak, and click again. It takes over the mouse and keyboard, so warn your user first:
 
 ```powershell
 .venv\Scripts\python -m munshi.voice

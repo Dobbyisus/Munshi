@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python -m munshi
 
-The voice button is a separate program for now, in munshi/window.py.
+To speak instead of typing, run munshi/voice.py.
 """
 
 import sys
@@ -19,8 +19,8 @@ WELCOME = """
 Ask for something in Hindi, Hinglish or English. Munshi works out the
 steps and does them on your screen.
 
-NOTE: You type the request for now. The voice button works by itself,
-but it is not connected to the tasks yet.
+NOTE: This window is for typing. To speak instead, close it and run this
+in the Munshi folder: .venv\\Scripts\\python -m munshi.voice
 
 - While it works, keep your hands off the mouse and keyboard.
 - Press Escape twice quickly to stop it. If you move the mouse, it

@@ -86,7 +86,7 @@ Voice in, English text out.
 - [x] Automatic checks that need no microphone or credits, in `tests/listen_checks.py`
 - [x] Five everyday sentences in a real voice, on a Mac. All five came out right, including dish names and amounts
 - [x] Test the microphone and Sarvam on Windows. Worked on 25 Dec, through the earlier window
-- [ ] Test the floating button on Windows
+- [x] Test the floating button on Windows. It has started real tasks by voice
 - [ ] On Windows, check that the area around the flower is see-through, and that clicking it leaves the typing cursor in Notepad
 
 **Done when:** a spoken Hindi or Hinglish request appears as correct English text.
@@ -300,7 +300,8 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 - [x] Munshi doesn't mistake its own button for the window in front
 - [ ] Escape twice stops the task, and the next request still works
 - [x] A yes or no question from Munshi appears and can be answered
-- [ ] Let `start.bat` start the button, and update `README.md` and `munshi/__main__.py`, which say that voice isn't connected
+- [x] Update `README.md` and `munshi/__main__.py`, which said that voice isn't connected
+- [ ] Let `start.bat` start the button
 
 **Done when:** three different spoken requests work on Windows, one after another, without restarting.
 
@@ -322,7 +323,7 @@ Planned for 28 Dec. Hindi in Devanagari comes first.
 
 ## 10. Chat apps
 
-Let the general tools work in chat apps such as WhatsApp. They may now read and write there. On 26 Dec Munshi opened WhatsApp and found the right chat, but the message was not finished, because each look was very slow. Later that day the tools opened WhatsApp, found the user's own chat, wrote a line and checked it in 13 seconds, without sending it. Then a spoken request sent a real message to the right person.
+Let the general tools work in chat apps such as WhatsApp. They may now read and write there. On 26 Dec Munshi opened WhatsApp and found the right chat, but the message was not finished, because each look was very slow. Later that day the tools opened WhatsApp, found the user's own chat, wrote a line and checked it in 13 seconds, without sending it. Then spoken requests sent real messages, to the right person and to the user's own chat.
 
 - [x] Check that localdive can read WhatsApp for Windows, open the user's own chat and paste into it, without sending anything. Passed on 25 Dec
 - [x] Check that it can find another chat by name, without sending anything. All 8 chats on the screen were found by name alone, reading only
@@ -358,7 +359,7 @@ Munshi must work without any code written for one task.
 - [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, moving an answer from Calculator to Notepad, opening apps by loose descriptions, the temperature in Weather, and finding the PC's memory in Settings work
 - [x] Scroll, and click items further down by name
 - [x] A test of 32 tasks, checked by code, in `tests/task_bench.py`. On 26 Dec: 23 worked before the changes, 31 in the last full run, 9 seconds each. After that run we fixed the one that failed
-- [ ] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. It is fixed in a pretend WhatsApp, but not tried live yet
+- [x] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. After the fix, it worked live
 - [ ] Try Spotify and Escape with the new code
 - [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. And "on this website", where it asks for the address instead of looking at the screen
 - [ ] Fix what several tasks share, not one task at a time
