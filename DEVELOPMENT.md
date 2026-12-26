@@ -56,6 +56,8 @@ Reply            show the result on screen
 
 **Gemma picks the steps, Sarvam's own models do the rest.** We tried Sarvam 105B first. It thinks for several seconds at a time and sometimes got lost, so in our live tests Gemma 4 was faster and steadier. Gemma runs on Sarvam's Token Factory. Saaras listens, Prism chooses items and checks the work, and 105B writes the closing message. The model that picks the steps is one setting, `STEP_MODEL` in `munshi/sarvam.py`.
 
+**Nothing depends on one PC.** The apps, the place of a web page and the wording of warnings all come from Windows or the browser. Never write down a pixel position, a language or an app that may not be there.
+
 **The model thinks, Prism picks.** Prism only chooses between options it is given. It can't write text, make a plan or invent click positions. Research on Jev, a similar model, found it weak when running open-ended tasks alone but useful for choosing between suggestions, so the step model takes over when Prism is unsure.
 
 **English inside, the user's language outside.** Speech is translated to English for planning and decisions, because Prism is more confident in English. Notes are written in the user's language.
@@ -126,6 +128,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `munshi/agent.py` | The loop: ask for a step, run it, look at the result |
 | `munshi/tools.py` | The tools, and the safety rules around them |
 | `munshi/sarvam.py` | Talks to the models. `STEP_MODEL` sets which one picks the steps |
+| `munshi/apps.py` | Finds and opens any installed app |
 | `munshi/choose.py` | What Prism decides |
 | `munshi/lookup.py` | News, web search and web pages |
 | `munshi/eyes.py`, `munshi/hands.py` | Reading the screen and writing text |

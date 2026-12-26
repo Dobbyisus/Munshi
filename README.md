@@ -20,6 +20,7 @@ Some requests we have run on a real Windows PC:
 | "Calculator mein 1275 guna 16 karo, phir jawab Notepad mein likh do" | Does the sum in one app and writes the answer in another | 18 s |
 | "Settings mein text ka size badhane wali jagah kholo" | Finds the right page in Settings | 7 s |
 | "Notepad mein ek naya note banao: kal subah 9 baje doctor ke paas jaana hai" | Writes the note on a new page, and leaves your other notes alone | 7 s |
+| "Drawing karne wala app kholo" | Finds the app you mean among everything installed, and opens Paint | 4 s |
 
 Times are from single runs with typed requests.
 
@@ -52,9 +53,9 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
     .venv\Scripts\python -m munshi.window
     ```
 
-**What gets sent:** your request, the text of the windows Munshi opens, and your voice in step 5 go to Sarvam's API. Your other windows are not read.
+**What gets sent:** your request, the text of the windows Munshi opens, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Your other windows are not read.
 
-**Automatic checks:** 41 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 47 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks
@@ -84,7 +85,7 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 | Product | Its job in Munshi |
 |---|---|
 | **Saaras** | Turns Hindi or Hinglish speech into text, and tells us the language |
-| **Sarvam Prism** | Finds the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
+| **Sarvam Prism** | Finds the right app and the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
 | **Sarvam 105B** | Writes the closing message to the user in their language |
 | **Token Factory** | Runs Gemma 4, which picks each step |
 
@@ -105,4 +106,4 @@ An assistant that can click anything needs firm limits. These are in our code, s
 
 ## Built with
 
-[localdive](https://github.com/EschatiaLabs/localdive) (Apache-2.0) reads the screen and controls the mouse and keyboard. We wrote the loop, the safety limits around it and our own way of writing text. We also use [Trafilatura](https://github.com/adbar/trafilatura), [feedparser](https://github.com/kurtmckee/feedparser) and [ddgs](https://github.com/deedy5/ddgs) to look things up.
+[localdive](https://github.com/EschatiaLabs/localdive) (Apache-2.0) reads the screen and controls the mouse and keyboard. We wrote the loop, the safety limits around it and our own way of writing text. Finding apps through Windows' own list is an idea from [ZeroDive](https://github.com/ZeroTheGOAT/zero-dive) (MIT). We also use [Trafilatura](https://github.com/adbar/trafilatura), [feedparser](https://github.com/kurtmckee/feedparser) and [ddgs](https://github.com/deedy5/ddgs) to look things up.

@@ -70,6 +70,34 @@ def missing_items(window, seen, page_only=False):
     return list(found.values())
 
 
+def page_area(window):
+    """Where the web page is in a browser window, as left, top, right, bottom. None if unknown.
+
+    Everything outside it is tabs, bookmarks and buttons. Every browser, screen size and zoom
+    puts it somewhere else, so we ask Windows.
+    """
+    pages = []
+    try:
+        comtypes.CoInitialize()
+        windows = comtypes.client.CreateObject(uia.CUIAutomation, interface=uia.IUIAutomation)
+        details = windows.CreateCacheRequest()
+        details.TreeFilter = windows.RawViewCondition  # browsers leave the page out of the short view
+        details.AddProperty(uia.UIA_BoundingRectanglePropertyId)
+        wanted = windows.CreatePropertyCondition(
+            uia.UIA_ControlTypePropertyId, uia.UIA_DocumentControlTypeId
+        )
+        found = windows.ElementFromHandle(window.id).FindAllBuildCache(
+            uia.TreeScope_Descendants, wanted, details
+        )
+        for number in range(found.Length):
+            place = found.GetElement(number).CachedBoundingRectangle
+            pages.append((place.left, place.top, place.right, place.bottom))
+    except comtypes.COMError:
+        pass  # the window changed while we looked
+    pages = [p for p in pages if p[2] > p[0] and p[3] > p[1]]  # hidden ones have no size
+    return max(pages, key=lambda p: (p[2] - p[0]) * (p[3] - p[1]), default=None)
+
+
 def _text(control):
     pattern = control.GetCachedPattern(uia.UIA_TextPatternId)
     if not pattern:

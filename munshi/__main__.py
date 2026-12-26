@@ -24,8 +24,8 @@ but it is not connected to the tasks yet.
 
 - While it works, keep your hands off the mouse and keyboard.
 - Press Escape twice quickly to stop it.
-- The text of the windows it opens is sent to Sarvam. Your other
-  windows are not read.
+- The text of the windows it opens is sent to Sarvam, and sometimes
+  the names of your installed apps. Your other windows are not read.
 ======================================================================
 """
 

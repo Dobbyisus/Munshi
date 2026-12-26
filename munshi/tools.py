@@ -5,22 +5,25 @@ reports what really happened.
 """
 
 import ctypes
+import functools
 import re
 import time
 
 from localdive import api
+from localdive.perception.change import wait_until_still
 from localdive.safety import policy
 
-from munshi import lookup
+from munshi import apps, lookup
 from munshi.choose import find_item
-from munshi.eyes import missing_items
+from munshi.eyes import missing_items, page_area
 from munshi.hands import make_runtime
 
 BROWSERS = ("brave", "chrome", "edge", "firefox", "opera")
-BROWSER_TOP = 120  # tabs, address and bookmarks sit in this many pixels at the top
+ONE_LINE = 54  # a box lower than this holds one line. In pixels, before the screen's zoom
+OPEN_SECONDS = 20  # how long an app may take to show its window
+LOAD_SECONDS = 4  # how long to wait for its content after that
 PRIVATE = ("whatsapp", "telegram", "signal", "messenger", "outlook", "mail", "bank")
 BLOCKED = (policy._PAY, policy._DELETE, policy._INSTALL, policy._QUIT)  # localdive's reasons
-OVERWRITE = re.compile(r"already exists|do you want to replace|पहले से मौजूद", re.I)
 NUMBER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # how the model points to a source, such as [3] or [3, 8]
 MOST_LEFT = 30  # lines of text to remember from each window
 KEYS = ["enter", "tab", "escape", "page_down", "page_up", "ctrl+n", "ctrl+t", "ctrl+s", "ctrl+f"]
@@ -40,10 +43,32 @@ def ask_yes_no(question):
     return ctypes.windll.user32.MessageBoxW(0, question, "Munshi", style) == yes
 
 
+@functools.cache
+def overwrite_warning():
+    """What Windows says before it replaces a file, in this PC's own language."""
+    system = ctypes.WinDLL("comdlg32", winmode=0x800)  # the part of Windows that saves files
+    text = ctypes.create_unicode_buffer(500)
+    ctypes.windll.user32.LoadStringW(ctypes.c_void_p(system._handle), 257, text, 500)
+    # It is "%1 already exists. Do you want to replace it?", so look for a part without the name.
+    parts = [part.strip() for part in re.split(r"%1|\n", text.value)]
+    return [part.lower() for part in parts if len(part) > 5] or ["already exists"]
+
+
+def zoom(window):
+    """How much Windows enlarges things on this screen, such as 1.5."""
+    return (ctypes.windll.user32.GetDpiForWindow(ctypes.c_void_p(window.id)) or 96) / 96
+
+
 def tidy(text):
     """Notepad ends lines with \\r and apps add invisible marks. Make texts comparable."""
     text = re.sub("[\u200b\ufeff]", "", text or "")
     return re.sub(r"\r\n?", "\n", text).strip()
+
+
+def inside(item, area):
+    """Whether the middle of an item is in an area of the screen."""
+    (x, y), (left, top, right, bottom) = item.center, area
+    return left <= x <= right and top <= y <= bottom
 
 
 def plain_name(item):
@@ -56,10 +81,12 @@ class Computer:
         self.goal = goal
         self.ask = ask
         self.opened = set()  # programs Munshi opened for this task
+        self.opened_windows = set()  # and their windows
         self.written = []  # texts Munshi wrote in this task
         self.scores = []  # Prism's probabilities, for the side panel
         self.found = []  # what was looked up in this task. Number 1 is the first
         self.left = {}  # the text we last saw in each window, so it isn't lost in the next app
+        self.last_look = ""  # what read_screen returned the last time
         self.runtime = make_runtime()
         api.use_runtime(self.runtime)
 
@@ -95,17 +122,67 @@ class Computer:
             address = name.strip() if website[1] else "https://" + name.strip()
             result = self._act(api.open, address)
         else:
-            # "app" stops localdive from clicking something with this name in your window.
-            result = self._act(api.open, f"{name.strip()} app")
+            result = self._open_app(name.strip())
         window = self.runtime.windows.target()
         if window is None:
             raise Refused("nothing came to the front.")
         self._check_private(window)
-        self.opened.add(window.pid)
+        self._remember_window(window)
         return self._with_screen(result)
 
+    def _open_app(self, wanted):
+        """Bring an app to the front, or start it. This is the same for every app."""
+        if policy.press_risk(wanted):
+            raise Refused("I can open apps, but not install or remove them.")
+        name, closest = apps.find_app(wanted, apps.installed_apps())
+        if name is None:
+            near = f" The closest are: {', '.join(closest)}." if closest else ""
+            raise Refused(
+                f"I can't tell which app {wanted!r} is, or it isn't installed.{near} "
+                "Use one of these exact names only if it is what the user wants."
+            )
+        self._check_private_name(name)
+        windows = self.runtime.windows
+        for window in windows.windows():
+            if apps.is_window_of(window, name) and windows.activate(window):
+                return f"{name} was already open, and is in front now."
+
+        before = {window.id for window in windows.windows()}
+        apps.start(apps.installed_apps()[name])
+        end = time.monotonic() + OPEN_SECONDS
+        while time.monotonic() < end:
+            self.runtime.stop.check()
+            time.sleep(0.2)
+            # Look at every window, because Windows sometimes opens a new one behind the others.
+            new = [w for w in windows.windows() if w.id not in before]
+            window = next((w for w in new if apps.is_window_of(w, name)), new[0] if new else None)
+            if window and windows.activate(window):
+                wait_until_still(self.runtime.screen.capture, timeout_s=3, box=window.box)
+                self._remember_window(window)
+                self._wait_for_content()
+                return f"{name} is open."
+        raise Refused(f"I started {name}, but I can't see its window.")
+
+    def _wait_for_content(self):
+        """Many apps show an empty window first. Wait until what is in it stops changing."""
+        end = time.monotonic() + LOAD_SECONDS
+        last = None
+        while time.monotonic() < end:
+            now = [(e.role, e.name) for e in self._items()]
+            if now and now == last:
+                return
+            last = now
+            time.sleep(0.4)
+
     def read_screen(self):
-        return self._with_screen("Here is the screen.")
+        screen = self._with_screen("Here is the screen.")
+        end = time.monotonic() + LOAD_SECONDS
+        # The model looks again when something is missing, so give a slow app time to show it.
+        while screen == self.last_look and time.monotonic() < end:
+            time.sleep(0.5)
+            screen = self._with_screen("Here is the screen.")
+        self.last_look = screen
+        return screen
 
     def click(self, items):
         done = []
@@ -159,7 +236,7 @@ class Computer:
             return self._with_screen("That text is already there, so I didn't write it again.")
         if self._someone_elses_text(found):
             one_line = "\n" not in tidy(found.value) and len(found.value) <= 260
-            if not (replace and one_line and found.box[3] < 80):
+            if not (replace and one_line and found.box[3] < ONE_LINE * zoom(self._front())):
                 raise Refused(
                     "that box already has text I didn't write, so I left it alone. Open a new, "
                     "empty one, for example with ctrl+n. For a short field such as a file name, "
@@ -227,13 +304,21 @@ class Computer:
     def _front(self):
         """The front window, but only if Munshi opened that program for this task."""
         window = self.runtime.windows.target()
-        if window is None or window.pid not in self.opened:
+        if window is None or not (window.pid in self.opened or window.id in self.opened_windows):
             raise Refused("the window in front is not one I opened. Open the app you need first.")
         self._check_private(window)
+        self._remember_window(window)  # Store apps change their program number while they start
         return window
 
+    def _remember_window(self, window):
+        self.opened.add(window.pid)
+        self.opened_windows.add(window.id)
+
     def _check_private(self, window):
-        if any(word in f"{window.app} {window.title}".lower() for word in PRIVATE):
+        self._check_private_name(f"{window.app} {window.title}")
+
+    def _check_private_name(self, name):
+        if any(word in name.lower() for word in PRIVATE):
             raise Refused("this is a private app, and I can't work in those yet.")
 
     def _allow(self, question):
@@ -257,7 +342,7 @@ class Computer:
     def _ask_before_overwriting(self, item):
         if item.strip().lower() in ("no", "cancel", "close"):
             return
-        if any(OVERWRITE.search(e.name) for e in self._items()):
+        if any(warning in e.name.lower() for e in self._items() for warning in overwrite_warning()):
             if not self.ask("A file with this name already exists. Replace it?"):
                 raise Refused("the user does not want to replace the existing file.")
 
@@ -282,8 +367,10 @@ class Computer:
         browser = any(name in window.app.lower() for name in BROWSERS)
         found = [*found, *missing_items(window, found, page_only=browser)]
         if browser:
-            page = window.box[1] + BROWSER_TOP
-            found = [e for e in found if e.box[1] >= page and e.role != "tab"]
+            page = page_area(window)
+            if page is None:
+                raise Refused("I can't tell the page from the browser's tabs, so I didn't read it.")
+            found = [e for e in found if inside(e, page)]
         return [e for e in found if e.visible]
 
     def _with_screen(self, happened):

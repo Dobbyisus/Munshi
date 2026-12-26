@@ -75,8 +75,8 @@ def _chat(model, messages, tools, room, tool_choice):
     return answer["choices"][0]["message"]
 
 
-def choose(question, options, about):
-    """Ask Prism to pick one of the options. Returns its position and its probability."""
+def rank(question, options, about):
+    """Ask Prism to compare the options. Returns (position, probability) pairs, best first."""
     answer = call(
         "systemone",
         {
@@ -90,5 +90,10 @@ def choose(question, options, about):
                 }
             },
         },
-    )["answers"]["pick"]
-    return int(answer["choice"]), answer["probabilities"][answer["choice"]]
+    )["answers"]["pick"]["probabilities"]
+    return sorted(((int(n), p) for n, p in answer.items()), key=lambda pair: pair[1], reverse=True)
+
+
+def choose(question, options, about):
+    """Ask Prism to pick one of the options. Returns its position and its probability."""
+    return rank(question, options, about)[0]

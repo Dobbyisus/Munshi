@@ -63,7 +63,7 @@ def tool(name, description, needed=(), /, **inputs):
 
 TEXT = {"type": "string"}
 TOOLS = [
-    tool("open", "Open an app by its English name, or a website by its address.", ["name"], name=TEXT),
+    tool("open", "Open any installed app by its name, or a website by its address.", ["name"], name=TEXT),
     tool("read_screen", "Look at the window in front again."),
     tool(
         "click",
@@ -175,11 +175,18 @@ def find_doubt(request, history, happened, message, show, facts=""):
     """The model says the task worked. Return why we doubt it, or None. We never just believe it."""
     done = what_was_done(history)
     if not done:
-        return "NOT FINISHED: nothing has been done yet."
+        return (
+            "NOT FINISHED: nothing has been done yet. If it can't be done, call finish with "
+            "worked = false and tell the user why."
+        )
     probability = looks_done(request, done, screen_of(happened), message, facts)
     show(f"   Prism: the task is done with probability {probability:.2f}")
     if probability < DONE:
-        return "NOT FINISHED: the screen doesn't show that the task is done. Check what is missing."
+        return (
+            "NOT FINISHED: the screen doesn't show that the task is done. Text in your message is "
+            "only told to the user. If they wanted it written down or saved, do that in an app "
+            "first, such as Notepad. Then finish."
+        )
     return None
 
 

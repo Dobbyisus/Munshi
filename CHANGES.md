@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: Opens any app, on any Windows PC
+
+- **What:** `munshi/apps.py` finds any app in the Start menu, from its exact name or a loose description such as "drawing karne wala app". When it isn't sure, it opens nothing and offers the closest names.
+- **Why:** localdive missed some installed apps. We also found things that only suited our own PCs, such as a fixed height for the browser's tab bar, which let bookmarks slip through.
+- **For you:** don't assume a language, screen size or installed app anywhere. Ask Windows instead.
+
 ## 25 Dec 2026, evening: Easy to run for reviewers
 
 - **What:** double-clicking `start.bat` sets Munshi up and lets you type requests or pick an example. The README has the steps, and says that voice isn't connected yet. Installing no longer needs Git.

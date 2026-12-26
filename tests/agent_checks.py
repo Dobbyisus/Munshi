@@ -13,7 +13,7 @@ from localdive.a11y.types import Element, Snapshot
 from localdive.perception.windows import Window
 from localdive.safety import policy
 
-from munshi import agent, choose, lookup, tools
+from munshi import agent, apps, choose, lookup, tools
 
 
 def item(role, name, value=None, **more):
@@ -26,6 +26,10 @@ class SafetyChecks(unittest.TestCase):
         self.computer = tools.Computer("a task", ask=self.ask)
         self.computer.opened = {7}
         nothing_missing = patch.object(tools, "missing_items", return_value=[])
+        for name, value in (("page_area", (0, 173, 900, 900)), ("overwrite_warning", ["already exists"])):
+            pretend = patch.object(tools, name, return_value=value)
+            pretend.start()
+            self.addCleanup(pretend.stop)
         nothing_missing.start()
         self.addCleanup(nothing_missing.stop)
         self.runtime = self.computer.runtime = Mock()
@@ -40,6 +44,11 @@ class SafetyChecks(unittest.TestCase):
         seen = self.computer.use("read_screen", {})
         self.assertIn("not one I opened", seen)
         self.assertNotIn("Secret", seen)
+
+    def test_still_knows_its_window_when_the_program_number_changes(self):
+        self.computer.use("read_screen", {})
+        self.look(Window(1, "Notes", "Notepad", 55), item("button", "Later"))
+        self.assertIn("Later", self.computer.use("read_screen", {}))
 
     def test_stays_out_of_private_apps(self):
         self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Papa"))
@@ -64,7 +73,7 @@ class SafetyChecks(unittest.TestCase):
     def test_browser_tabs_are_left_out(self):
         self.look(
             Window(1, "Private tab title", "Brave Browser", 7),
-            item("tab", "Other tab"), item("button", "Bookmark", box=(5, 80, 9, 9)), item("link", "Weather"),
+            item("tab", "Other tab", box=(5, 5, 9, 9)), item("button", "Bookmark", box=(5, 140, 9, 9)), item("link", "Weather"),
         )
         seen = self.computer.use("read_screen", {})
         self.assertIn("Weather", seen)
@@ -176,6 +185,39 @@ class Entry(dict):
     """feedparser's stories can be read both ways: entry["title"] and entry.title."""
 
     __getattr__ = dict.get
+
+
+class AppChecks(unittest.TestCase):
+    def find(self, wanted, names, scores=()):
+        """scores are what Prism would say: {name: probability}."""
+        def prism(question, options, about):
+            chances = [(n, dict(scores).get(option, 0.0)) for n, option in enumerate(options)]
+            return sorted(chances, key=lambda pair: pair[1], reverse=True)
+        with patch.object(apps, "rank", side_effect=prism) as asked:
+            return *apps.find_app(wanted, names), asked.call_count
+
+    def test_an_exact_name_needs_no_ai_in_any_language(self):
+        for wanted, name in (("photos", "Photos"), ("Rechner", "Rechner"), ("कैलकुलेटर", "कैलकुलेटर"), ("paint app", "Paint")):
+            with self.subTest(wanted):
+                self.assertEqual(self.find(wanted, ["Other", name]), (name, [], 0))
+
+    def test_offers_names_instead_of_guessing(self):
+        name, closest, _ = self.find("music", ["Paint", "Player", "Radio"], {"Player": 0.5, "Radio": 0.4})
+        self.assertIsNone(name)
+        self.assertEqual(closest[:2], ["Player", "Radio"])
+
+    def test_works_with_any_number_of_apps(self):
+        many = [f"App {n}" for n in range(1200)]
+        self.assertEqual(self.find("the last one", many, {"App 1199": 0.9})[0], "App 1199")
+
+    def test_leaves_out_what_is_not_an_app(self):
+        found = apps.real_apps([("Paint", "a!b"), ("Site", "https://x.com"), ("Help", "x.chm"), ("Uninstall Paint", "c"), ("Paint", "second")])
+        self.assertEqual(found, {"Paint": "a!b"})
+
+    def test_knows_an_apps_window_but_not_a_page_about_it(self):
+        window = lambda title: Window(1, title, "", 1)
+        self.assertTrue(apps.is_window_of(window("Letter - Word"), "Word"))
+        self.assertFalse(apps.is_window_of(window("How to use Word - Firefox"), "Word"))
 
 
 class ChooseChecks(unittest.TestCase):

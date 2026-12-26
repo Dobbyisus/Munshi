@@ -130,7 +130,7 @@ Current window in, list of buttons and text out.
 - [x] Pin the localdive version
 - [x] Get the list for the window in front. localdive misses plain text, menus and Notepad's text area, so `munshi/eyes.py` adds them
 - [ ] Trim it to what is useful, within Prism's limit of 255 options
-- [x] Read only windows that Munshi opened for this task, and leave out browser tabs and bookmarks
+- [x] Read only windows that Munshi opened for this task, and leave out browser tabs and bookmarks. The browser tells us where its page is, because a fixed height missed the bookmarks bar
 - [x] Say that a box has text without sending text that Munshi didn't write
 - [x] Hide emails and long numbers. Names can still be seen, such as the account name in Settings
 - [ ] Notice when the list is empty or useless
@@ -171,7 +171,9 @@ The tools: open, click, write and press a key. In `munshi/tools.py`.
 
 - [x] Write text by pasting it, in `munshi/hands.py`
 - [x] Click and open apps through localdive
-- [ ] Find every app in the Start menu. Clock is installed, but localdive couldn't open it
+- [x] Find and open any app in the Start menu, in `munshi/apps.py`. The list comes from Windows itself, so it suits any PC, language and number of apps. 18 different apps opened on 26 Dec, old-style and Store apps
+- [x] When it isn't sure which app is meant, open nothing and offer the closest names
+- [x] Wait until a newly opened app stops changing before reading it
 - [x] Block paying, deleting, installing and shutting down in code, using localdive's word lists. Tested with pretend screens only
 - [ ] Refuse to type passwords or OTPs. localdive asks first for password boxes, but we should refuse
 - [x] Never write over text that Munshi didn't write
@@ -186,6 +188,7 @@ Used when an action is risky or the assistant is unsure.
 - [x] Show a simple yes or no question on screen
 - [x] Always ask before sending, submitting or overwriting. Tested with pretend screens only
 - [x] Closing the question means no
+- [x] Recognise the "file already exists" warning in any language, using Windows' own wording
 
 **Done when:** saving over an existing file asks first, and "no" stops it.
 
@@ -293,7 +296,8 @@ Let the general tools work in chat apps such as WhatsApp. For now they refuse to
 
 Munshi must work without any code written for one task.
 
-- [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, and moving an answer from Calculator to Notepad work. The Clock app doesn't
+- [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, moving an answer from Calculator to Notepad, opening apps by loose descriptions, the temperature in Weather, and finding the PC's memory in Settings work
+- [ ] Scroll. Munshi can only press Page Down, and gets stuck when what it needs is further down
 - [ ] Fix what several tasks share, not one task at a time
 - [ ] When Munshi can't do something, it says so simply and stops
 
@@ -349,6 +353,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 26 Dec 2026 | Nothing may depend on our own PCs: not the language, the screen, the browser or the installed apps | Munshi should work on any Windows 10 or 11 PC |
+| 26 Dec 2026 | Keep localdive. We looked at zero-dive and Benson | Both are whole apps, not parts we can use, and neither is made for Hindi. We borrowed one idea from zero-dive |
 | 25 Dec 2026 | Gemma 4 picks the steps instead of Sarvam 105B. 105B writes the closing message | Faster and steadier in live tests. It costs about twice as much a step |
 | 25 Dec 2026 | Keep localdive's waits after a click | They last only until the screen stops changing. Without them, we could click before a page has loaded |
 | 25 Dec 2026 | Improve what every task shares, not one task | Munshi is meant for open-ended tasks |
