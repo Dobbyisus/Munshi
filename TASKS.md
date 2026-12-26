@@ -271,7 +271,7 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 - [x] If the task crashes, show a simple message and let the user try again
 - [x] Add automatic checks with a pretend task, in `tests/voice_checks.py`
 
-**Try it on a Mac:** use a pretend task that waits 5 seconds and returns a message. The button should keep moving, ignore clicks, then show the message.
+**Try it on a Mac:** use a pretend task that waits 5 seconds and returns a message. The button should keep moving, ignore clicks, then show the message. Worked on 26 Dec with a real voice, using `python -m munshi.voice --pretend`.
 
 **Then test on Windows, with the real task**
 
