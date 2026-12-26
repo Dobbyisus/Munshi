@@ -4,6 +4,43 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: Munshi remembers what it learned, so it stops going in circles
+
+- **What:** Gemma now sees its own earlier thoughts, and code adds to every step what it brought on the screen. A name must fit one item: "(You)" is no longer the same as "You", and with two Ravis Munshi asks. It doesn't give up after the first way any more.
+- **Why:** asked to message the user on WhatsApp, it clicked "You", which is the profile, again and again. Each time it understood the mistake, and our code threw that thought away before the next question.
+- **Also fixed:** WhatsApp's empty search box gives its own hint as text, so Munshi thought the user had written there and left it alone. A wrong argument now gets a clear answer, because "wrong or missing arguments" made it try the same again.
+- **Tested:** in a pretend WhatsApp with the real model. The old code failed all 3 times. The new code worked in every run, and now needs about 4 seconds. In the real WhatsApp we only read the window, so it still needs a live try.
+- **For you:** `story` in `munshi/agent.py`, and `alike`, `fitting` and `_what_changed` in `munshi/tools.py`. `munshi/voice.py` and `munshi/window.py` didn't change.
+
+## 26 Dec 2026: More reliable, with ideas from Benson and Skydrift
+
+- **What:** Gemma now plans several steps in one answer. Munshi notices when it goes round in circles, looks at a picture when stuck, waits while you move the mouse, asks "which one?" with choices, scrolls, and sees open menus.
+- **Why:** we ran 32 everyday tasks and looked at every failure. Most came from our own code, not from the model. 23 of 32 worked before, and 31 in the last full run.
+- **Biggest bugs:** newer Windows menus ignored our clicks, because the mouse didn't really move. A text that was only a number, such as "956", could never be pasted. "Don't save" in Paint didn't ask first.
+- **Privacy:** the text in boxes now goes to Sarvam, also the user's own. When Munshi is stuck, so does a picture of the window.
+- **For you:** read "How a task runs" in `DEVELOPMENT.md`. `munshi/window.py` and `munshi/voice.py` didn't change in this round. WhatsApp and voice haven't been tried with the new code yet.
+
+## 26 Dec 2026: Munshi can use the mouse freely, for example to draw
+
+- **What:** a new tool, `mouse`, follows shapes in any big empty area: to draw, drag, sign or click a spot. Gemma gets a picture of that area in its normal question, so there is no extra model or call. Munshi also sees which buttons are already on, such as a tool in Paint.
+- **Why:** asked to draw a house in Paint, it kept clicking the same button. It couldn't see the canvas or drag the mouse.
+- **What we learned:** Gemma said "done" about an empty page. Now code measures how much of each line appeared and tells it.
+- **Safety fix:** a second click on Send in WhatsApp went through without a new question. Risky clicks are now judged by the button we mean. Not tried in WhatsApp again yet.
+- **For you:** the new code is in `munshi/shapes.py`, and in `mouse` in `munshi/tools.py`.
+
+## 26 Dec 2026: Much faster in every app
+
+- **What:** `munshi/eyes.py` is a new screen reader that skips everything out of sight. localdive uses it too. Lists of clicks no longer pause after every click. One look at WhatsApp went from about 16 to 0.3 seconds, and a sum in Calculator from 16 to 7.
+- **Why:** we timed every part of a step. The models take about half a second. The rest was localdive and our own code reading whole windows again and again.
+- **Also fixed:** Munshi couldn't see the list of chats in WhatsApp. Now it can.
+- **For you:** we compared vision models as well. They aren't faster, but could help with apps such as Spotify. The numbers are in block 3a of `TASKS.md`.
+
+## 26 Dec 2026: Full access, and it asks instead of refusing
+
+- **What:** Munshi may now use every app, window and key, including WhatsApp and mail. It asks Yes or No before paying, deleting, installing, sending or replacing, and before looking at a bank's page. Clicks go through the flower while Munshi works.
+- **Why:** a spoken WhatsApp request was refused by our own rules. After that, writing the message was too slow. The entry above fixes that.
+- **For you:** this changes rules we agreed on, so read the newest line under Decisions in `TASKS.md`. `munshi/window.py` changed too, in `show` and the new `let_clicks_through`. Not tried with a real spoken task yet.
+
 ## 26 Dec 2026: The voice button can start a task (not tried on Windows yet)
 
 - **What:** `munshi/voice.py` joins the flower to `agent.run`. The flower turns green while Munshi works, and the bubble shows what was heard, then the result.

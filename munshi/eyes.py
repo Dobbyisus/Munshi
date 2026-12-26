@@ -1,105 +1,213 @@
-"""What localdive misses on screen: plain text, some text areas (such as Notepad's) and open menus.
+"""Munshi's eyes: a quick reader for what is visible in a window.
 
-All of it comes from Windows itself, through the list that screen readers use (UI Automation).
+It comes from the list that Windows keeps for screen readers (UI Automation). localdive reads
+the whole list, and a chat app can have 20,000 items in it, nearly all of them out of sight.
+We go through it level by level and leave out every branch that can't be seen. In our test
+WhatsApp took 0.3 seconds instead of 16.
+
+localdive uses this reader too, for its own looks before and after every click.
 """
 
-import comtypes
-import comtypes.client
+import time
+from dataclasses import replace
+
+import win32gui
+import win32process
+from localdive.a11y.base import clean_name, clip
 from localdive.a11y.types import Element
+from localdive.a11y.uia import UiaSource
 
-comtypes.client.GetModule("UIAutomationCore.dll")
-from comtypes.gen import UIAutomationClient as uia  # noqa: E402  (made by the line above)
-
-ROLES = {
-    uia.UIA_EditControlTypeId: "textbox",
-    uia.UIA_DocumentControlTypeId: "textbox",
-    uia.UIA_MenuItemControlTypeId: "menuitem",
-    uia.UIA_TextControlTypeId: "text",
-}
+# Kinds that localdive leaves out, by Windows' own numbers.
+TEXT, DOCUMENT, ROW = 50020, 50030, 50029  # ROW is a line in a table, or a chat in WhatsApp
+AREAS = {50026, 50006, 50025}  # group, image and custom: a big empty one is a place to draw
+BIG = 0.05  # an area is at least this share of its window
+TEXT_PATTERN = 10014  # how Windows gives us the text inside a text area
+NAME, PASSWORD, READ_ONLY, SCROLL_PATTERN = 30005, 30019, 30046, 10017
 MOST_TEXT = 20_000  # characters
+MOST_SECONDS = 5
+CAN_SCROLL_TO = 30035
+CONTROLS = {50000, 50002, 50005, 50007, 50013, 50019, 50024}  # button, checkbox, link, list item, radio, tab, tree item
+FURTHER_SECONDS, MOST_FURTHER = 0.3, 40
 
 
-def missing_items(window, seen, page_only=False):
-    """Items in this window that are not in seen, which is localdive's own list.
+def open_menus(window):
+    """Windows draws open menus and lists of choices as small windows of their own, above the app."""
+    found = []
 
-    page_only is for browsers: only the text of the page, because localdive finds the rest.
-    """
-    known = {(e.role, e.box) for e in seen}
-    names = {e.name for e in seen}
-    found = {}
+    def look(handle, _):
+        if handle == window.id:
+            return False  # the rest is behind the app
+        if win32gui.IsWindowVisible(handle):
+            classic = win32gui.GetClassName(handle) == "#32768"
+            same_app = win32process.GetWindowThreadProcessId(handle)[1] == window.pid
+            if win32gui.GetWindow(handle, 4) == window.id or (classic and same_app):  # 4 asks for its owner
+                left, top, right, bottom = win32gui.GetWindowRect(handle)
+                if right - left > 20 and bottom - top > 20:
+                    found.append(replace(window, id=handle, box=(left, top, right - left, bottom - top)))
+        return True
+
     try:
-        comtypes.CoInitialize()  # needed once in every thread, and harmless when repeated
-        windows = comtypes.client.CreateObject(uia.CUIAutomation, interface=uia.IUIAutomation)
-        # Fetch these details together with the list. One by one takes seconds on a big page.
-        details = windows.CreateCacheRequest()
-        for detail in (
-            uia.UIA_NamePropertyId, uia.UIA_BoundingRectanglePropertyId, uia.UIA_IsEnabledPropertyId,
-            uia.UIA_IsOffscreenPropertyId, uia.UIA_HasKeyboardFocusPropertyId,
-        ):
-            details.AddProperty(detail)
-        details.AddPattern(uia.UIA_TextPatternId)
-        top = windows.ElementFromHandle(window.id)
-        for kind, role in ROLES.items():
-            if page_only and role != "text":
+        win32gui.EnumWindows(look, None)
+    except win32gui.error:
+        pass  # it says this when we stop early
+    return found
+
+
+class QuickEyes(UiaSource):
+    def look(self, window):
+        """Everything visible in the window, also plain text."""
+        return self._worker.submit(self._all, window).result()
+
+    def further(self, window):
+        """Names of items that are out of sight, but can be scrolled to."""
+        return self._worker.submit(self._out_of_sight, window).result()
+
+    def bring_into_view(self, window, name):
+        """Scroll to an item that is further down or up. True if there was one with this name."""
+        return self._worker.submit(self._scroll_to, window, name).result()
+
+    def _read(self, window, budget):
+        """localdive calls this for its own looks. It needs the controls, not the plain text."""
+        return [e for e in self._all(window) if e.role not in ("text", "area")], ""
+
+    def _all(self, window):
+        """The items of an open menu, if there is one, and then those of the window itself."""
+        menus = [replace(e, window="menu") for menu in open_menus(window) for e in self._visible(menu)]
+        known = {(e.role, e.box, e.name) for e in menus}
+        return menus + [e for e in self._visible(window) if (e.role, e.box, e.name) not in known]
+
+    def _out_of_sight(self, window):
+        details = self._cache_request()
+        details.AddProperty(CAN_SCROLL_TO)
+        names = {}
+        waiting = [self._automation.ElementFromHandleBuildCache(window.id, details)]
+        end = time.monotonic() + FURTHER_SECONDS  # a chat has thousands, so stop early
+        while waiting and time.monotonic() < end and len(names) < MOST_FURTHER:
+            try:
+                children = self._children(waiting.pop(0), details)
+            except Exception:
                 continue
-            wanted = windows.CreatePropertyCondition(uia.UIA_ControlTypePropertyId, kind)
-            controls = top.FindAllBuildCache(uia.TreeScope_Descendants, wanted, details)
-            for number in range(controls.Length):
-                control = controls.GetElement(number)
-                place = control.CachedBoundingRectangle
-                box = (place.left, place.top, place.right - place.left, place.bottom - place.top)
-                name = control.CachedName or ""
-                if control.CachedIsOffscreen or (role, box) in known:
+            for item in children:
+                try:
+                    name = clean_name(item.CachedName)
+                    if item.CachedIsOffscreen and name and item.CachedControlType in CONTROLS:
+                        if item.GetCachedPropertyValue(CAN_SCROLL_TO):
+                            names[name] = None
+                except Exception:
                     continue
-                if role == "text" and (not name.strip() or name in names):
-                    continue  # empty, or only the label of a button we already have
-                text = _text(control) if role == "textbox" else None
-                if role == "textbox" and text is None:
-                    continue  # nothing we can check, so nothing we should write in
-                focused = bool(control.CachedHasKeyboardFocus)
-                # Notepad has one text area per tab, all in the same place. Keep the one in use.
-                if role != "text" and (role, box) in found and not focused:
+            waiting += children
+        return list(names)
+
+    def _scroll_to(self, window, name):
+        top = self._automation.ElementFromHandle(window.id)
+        for how in (1, 3):  # the exact name, then as a part of the name. Both ignore big and small letters
+            wanted = self._automation.CreatePropertyConditionEx(NAME, name, how)
+            found = top.FindAll(4, wanted)  # 4 means everything in the window
+            for number in range(min(found.Length, 20)):
+                item = found.GetElement(number)
+                if not item.CurrentIsOffscreen:
                     continue
-                key = (role, box, name) if role == "text" else (role, box)
-                found[key] = Element(
-                    -1, role, name or "Text area", text, box,
-                    enabled=bool(control.CachedIsEnabled), focused=focused,
-                )
-    except comtypes.COMError:
-        pass  # the window changed while we looked, so use what we have
-    return list(found.values())
+                try:
+                    pattern = item.GetCurrentPattern(SCROLL_PATTERN)
+                    if pattern:
+                        pattern.QueryInterface(self._definitions.IUIAutomationScrollItemPattern).ScrollIntoView()
+                        return True
+                except Exception:
+                    continue
+        return False
+
+    def _visible(self, window):
+        details = self._cache_request()  # fetch the details together with the items
+        details.AddPattern(TEXT_PATTERN)
+        details.AddProperty(READ_ONLY)
+        details.AddProperty(PASSWORD)
+        found = {}
+        # (item, the part of the screen it can be seen in, whether it is in the title bar)
+        waiting = [(self._automation.ElementFromHandleBuildCache(window.id, details), window.box, False)]
+        end = time.monotonic() + MOST_SECONDS
+        while waiting and time.monotonic() < end:
+            parent, area, title_bar = waiting.pop()
+            try:
+                children = self._children(parent, details)
+            except Exception:
+                continue  # it disappeared while we looked
+            if not children:
+                place = self._drawing_area(parent, area, window)
+                if place:
+                    found[("area", place.box, place.name)] = place
+            inside = []
+            for item in children:
+                try:
+                    box = self._box(item)
+                    has_size = box[2] > 0 and box[3] > 0
+                    seen = clip(box, area)
+                    if has_size and not (seen[2] and seen[3]):
+                        seen = clip(box, window.box)  # an open menu lies outside the item it belongs to
+                    if has_size and (item.CachedIsOffscreen or not (seen[2] and seen[3])):
+                        continue  # out of sight, and so is everything in it
+                    in_title_bar = title_bar or self._is_title_bar(item)
+                    element = self._describe(item, len(found), box, seen if has_size else area, title_bar)
+                except Exception:
+                    continue
+                inside.append((item, seen if has_size else area, in_title_bar))
+                if element:
+                    # Some apps list everything twice. Notepad has one text area per tab, all in
+                    # the same place, so keep the one in use.
+                    key = (element.role, box, "" if element.role == "textbox" else element.name)
+                    if key not in found or element.focused:
+                        found[key] = element
+            waiting += reversed(inside)  # so that we read from top to bottom
+        return list(found.values())
+
+    def _drawing_area(self, item, seen, window):
+        """A big item with nothing in it is a place to draw or drag, such as the canvas in Paint."""
+        big = seen[2] * seen[3] >= BIG * window.box[2] * window.box[3]
+        if not big or item.CachedControlType not in AREAS:
+            return None
+        return Element(-1, "area", clean_name(item.CachedName) or "Empty area", None, seen)
+
+    def _describe(self, item, number, box, area, title_bar):
+        """Turn one of Windows' items into localdive's kind of element, or None to leave it out."""
+        kind, name = item.CachedControlType, clean_name(item.CachedName)
+        if not (box[2] > 0 and box[3] > 0):
+            return None
+        if kind == TEXT or kind == ROW:
+            role = "text" if kind == TEXT else "listitem"
+            enabled = bool(item.CachedIsEnabled)
+            return Element(number, role, name, None, box, enabled=enabled) if name else None
+        if kind == DOCUMENT:
+            if item.GetCachedPropertyValueEx(READ_ONLY, True) is True:
+                return None  # a web page. What is on it has items of its own
+            text = _text(item)
+            if text is None:
+                return None  # nothing we can check, so nothing we should write in
+            focused = bool(item.CachedHasKeyboardFocus)
+            return Element(number, "textbox", name or "Text area", text, box, focused=focused)
+        element = self._element(item, number, box, area, in_title_bar=title_bar)
+        if element and item.GetCachedPropertyValueEx(PASSWORD, True) is True:
+            return replace(element, value="")  # never read a password
+        if element and element.role == "textbox" and not element.value:
+            # Some boxes only give their text this way.
+            element = replace(element, value=_text(item) or element.value)
+        if element and element.role == "textbox" and only_a_hint(element.value, name):
+            element = replace(element, value="")
+        if element and element.role == "button":  # some buttons stay on, such as a tool in Paint
+            on = self._property(item, "UIA_ToggleToggleStatePropertyId", ignore_default=True)
+            element = replace(element, checked=on == 1)
+        return element
 
 
-def page_area(window):
-    """Where the web page is in a browser window, as left, top, right, bottom. None if unknown.
-
-    Everything outside it is tabs, bookmarks and buttons. Every browser, screen size and zoom
-    puts it somewhere else, so we ask Windows.
-    """
-    pages = []
-    try:
-        comtypes.CoInitialize()
-        windows = comtypes.client.CreateObject(uia.CUIAutomation, interface=uia.IUIAutomation)
-        details = windows.CreateCacheRequest()
-        details.TreeFilter = windows.RawViewCondition  # browsers leave the page out of the short view
-        details.AddProperty(uia.UIA_BoundingRectanglePropertyId)
-        wanted = windows.CreatePropertyCondition(
-            uia.UIA_ControlTypePropertyId, uia.UIA_DocumentControlTypeId
-        )
-        found = windows.ElementFromHandle(window.id).FindAllBuildCache(
-            uia.TreeScope_Descendants, wanted, details
-        )
-        for number in range(found.Length):
-            place = found.GetElement(number).CachedBoundingRectangle
-            pages.append((place.left, place.top, place.right, place.bottom))
-    except comtypes.COMError:
-        pass  # the window changed while we looked
-    pages = [p for p in pages if p[2] > p[0] and p[3] > p[1]]  # hidden ones have no size
-    return max(pages, key=lambda p: (p[2] - p[0]) * (p[3] - p[1]), default=None)
+def only_a_hint(value, name):
+    """An empty box in WhatsApp gives its own hint, "Search or start a new chat", as if it were text.
+    Then Munshi thought that the user had written it, and left the box alone."""
+    value, name = " ".join((value or "").split()).lower(), name.lower()
+    return bool(value) and (value == name or len(value.split()) > 1 and name.startswith(value))
 
 
-def _text(control):
-    pattern = control.GetCachedPattern(uia.UIA_TextPatternId)
+def _text(item):
+    from comtypes.gen import UIAutomationClient as uia  # localdive makes this when it starts
+
+    pattern = item.GetCachedPattern(TEXT_PATTERN)
     if not pattern:
         return None
     return pattern.QueryInterface(uia.IUIAutomationTextPattern).DocumentRange.GetText(MOST_TEXT)

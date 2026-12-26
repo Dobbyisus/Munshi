@@ -1,2 +1,4 @@
 - Notepad: "Add New Tab" or ctrl+n gives an empty page.
+- Chat apps: find the person with the search box, click their chat, then check that the message box names the right person. To write to the user themselves ("me", "myself"), click New chat: the user is the first person there, with (You) behind the name. The button You at the side only opens their profile, so don't use it for messages.
+- Drawing apps: click a brush or pencil first, not a shape, then use mouse. If the page already has a drawing that isn't yours, open a new one first.
 - Calculator: numbers are buttons called Zero to Nine. The answer is in "Display is".

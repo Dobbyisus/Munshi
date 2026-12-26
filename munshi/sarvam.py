@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 ADDRESS = "https://api.sarvam.ai/v2/"
 # Chooses every step. In our live test Gemma 4 was faster and steadier than "sarvam-105b",
 # which also works here.
-STEP_MODEL = "gemma4"
+STEP_MODEL = os.getenv("MUNSHI_STEP_MODEL", "gemma4")
+THINKING = {"glm5.3-flash": "low"}  # it always thinks first, so keep that short
 MESSAGE_MODEL = "sarvam-105b-conversations"  # writes the closing message to the user
 KEY_FILE = Path(__file__).parent.parent / ".env"
 WAITS = [2, 6]  # seconds before the second and third try
@@ -60,16 +61,18 @@ def closing_message(messages, tools):
 
 
 def _chat(model, messages, tools, room, tool_choice):
+    effort = {"reasoning_effort": THINKING[model]} if model in THINKING else {}
     answer = call(
         "chat/completions",
         {
+            **effort,
             "model": model,
             "messages": messages,
             "tools": tools,
             "tool_choice": tool_choice,
             "parallel_tool_calls": False,
             "max_tokens": room,
-            "temperature": 0.3,  # low, so it does the same thing more often
+            "temperature": 0.1,  # low, so it does the same thing more often
         },
     )
     return answer["choices"][0]["message"]

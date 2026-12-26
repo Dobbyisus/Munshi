@@ -10,7 +10,7 @@ A munshi was the person you went to when something needed reading, writing or so
 
 ## What it can do
 
-**There is no fixed list of tasks, and no code written for any one task or app.** Munshi has a few general tools: open, read the screen, click, write, press a key, look something up and ask you. For each request, it decides which to use and in what order.
+**There is no fixed list of tasks, and no code written for any one task or app.** Munshi has a few general tools: open, read the screen, click, write, press a key, scroll, move the mouse, look something up and ask you. For each request, it plans the next few steps by itself.
 
 Some requests we have run on a real Windows PC:
 
@@ -53,12 +53,12 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
     .venv\Scripts\python -m munshi.window
     ```
 
-**What gets sent:** your request, the text of the windows Munshi opens, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Your other windows are not read.
+**What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 47 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 85 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
-.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks
+.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks
 ```
 
 ## How it works
@@ -66,9 +66,9 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 ```mermaid
 flowchart LR
     A["You ask"] --> B["Saaras<br/>speech to text"]
-    B --> C["Gemma 4<br/>picks one step"]
-    C --> D{"Is it safe?<br/>our code"}
-    D -- "risky" --> E["Asks you first"]
+    B --> C["Gemma 4<br/>plans the next steps"]
+    C --> D{"Can it be undone?<br/>our code"}
+    D -- "no" --> E["Asks you first"]
     D -- "yes" --> F["Does it on screen"]
     E -- "you say yes" --> F
     F --> G{"Is it done?<br/>Prism"}
@@ -78,7 +78,7 @@ flowchart LR
 
 For now, a typed request goes straight to Gemma 4. Saaras joins in once the voice button is connected.
 
-Munshi reads the screen as text, using the same list of buttons and labels that Windows gives to screen readers. After every step it looks again before choosing the next one.
+Munshi reads the screen as text, using the same list of buttons and labels that Windows gives to screen readers. Where text says nothing, such as a drawing, Gemma 4 also gets a picture. It plans a few steps at a time, checks what each one did, and plans again when something is different from what it expected.
 
 ## How it uses Sarvam
 
@@ -87,7 +87,7 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 | **Saaras** | Turns Hindi or Hinglish speech into text, and tells us the language |
 | **Sarvam Prism** | Finds the right app and the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
 | **Sarvam 105B** | Writes the closing message to the user in their language |
-| **Token Factory** | Runs Gemma 4, which picks each step |
+| **Token Factory** | Runs Gemma 4, which plans the steps |
 
 **Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now Munshi only says "done" when Prism agrees from what is on the screen. In our tests, finished tasks scored 0.71 or more and unfinished ones 0.07 or less, and each check takes about 0.1 seconds.
 
@@ -95,15 +95,16 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 
 ## Safety
 
-An assistant that can click anything needs firm limits. These are in our code, so no model can talk its way past them:
+Munshi can use every app and control on the PC. You decide on anything that is hard to undo. These rules are in our code, not left to a model:
 
-- **Never pays, deletes or installs anything.**
-- **Asks before sending a message or replacing a file.** Closing the question means no.
-- **Only looks at windows it opened** for the task, not your other apps or browser tabs. It hides email addresses and phone numbers.
-- **Never writes over your text.**
+- **Asks before it pays, deletes, installs, sends, or replaces a file or a page of your text.** It recognises these from what a button says. Closing the question means no.
+- **Shows the message and the name of the chat** before sending, and asks before calling anyone from a chat app.
+- **Asks before it looks at a bank's page.**
+- **Never sends, pays or deletes on a screen it hasn't looked at.**
+- **Hides email addresses and phone numbers** in the text it reads, but it can't hide them in a picture. It never reads password boxes, and never takes a picture of a bank's page.
 - **Treats text on the screen as information,** never as instructions.
-- **Stops** when you press Escape twice.
+- **Stops** when you press Escape twice, and **waits** while you move the mouse.
 
 ## Built with
 
-[localdive](https://github.com/EschatiaLabs/localdive) (Apache-2.0) reads the screen and controls the mouse and keyboard. We wrote the loop, the safety limits around it and our own way of writing text. Finding apps through Windows' own list is an idea from [ZeroDive](https://github.com/ZeroTheGOAT/zero-dive) (MIT). We also use [Trafilatura](https://github.com/adbar/trafilatura), [feedparser](https://github.com/kurtmckee/feedparser) and [ddgs](https://github.com/deedy5/ddgs) to look things up.
+[localdive](https://github.com/EschatiaLabs/localdive) (Apache-2.0) reads the screen and controls the mouse and keyboard. We wrote the loop, the safety limits around it and our own way of writing text. Finding apps through Windows' own list is an idea from [ZeroDive](https://github.com/ZeroTheGOAT/zero-dive) (MIT). Planning several steps at once and noticing loops are ideas from [Benson](https://github.com/kenveroworks/benson) (MIT), remembering its own conclusions from step to step is one from [browser-use](https://github.com/browser-use/browser-use) (MIT), and opening apps without a model is one from [Skydrift](https://github.com/Heman10x-NGU/skydrift-openskydive) (MIT). We also use [Trafilatura](https://github.com/adbar/trafilatura), [feedparser](https://github.com/kurtmckee/feedparser) and [ddgs](https://github.com/deedy5/ddgs) to look things up.

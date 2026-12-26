@@ -7,6 +7,7 @@ import html
 import ipaddress
 import re
 import socket
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
@@ -20,6 +21,7 @@ from ddgs import DDGS
 SOURCES = Path(__file__).with_name("news_sources.txt")
 BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 STORIES = 12  # newest stories to take from each source
+ENGINES = ("yahoo", "bing", "yandex", "auto")
 MOST_LETTERS = 6000  # of one web page
 MOST_BYTES = 3_000_000
 
@@ -75,18 +77,27 @@ def newest_stories(name, entries):
 
 
 def search(query):
-    """The first few results of a web search."""
-    for last_try in (False, True):  # it often works the second time
-        try:
-            results = DDGS(timeout=12).text(query, region="in-en", max_results=6)
-            break
-        except Exception as error:  # ddgs raises many kinds, and any of them means no results
-            if last_try:
-                raise LookupFailed(f"the web search did not work ({type(error).__name__}).") from error
-    return [
-        Found(urlsplit(r["href"]).netloc.removeprefix("www."), f"{r['title']}. {r['body']} ({r['href']})", r["href"])
-        for r in results
-    ]
+    """The first few results of a web search. Several search engines are asked at the same time,
+    because one of them often has a bad moment. The first good answer wins."""
+    def ask(engines):
+        return DDGS(timeout=5).text(query, region="in-en", max_results=6, backend=engines)
+
+    pool = ThreadPoolExecutor(len(ENGINES))
+    problem = None
+    try:
+        for asked in as_completed([pool.submit(ask, engines) for engines in ENGINES]):
+            try:
+                results = [r for r in asked.result() if r["href"].startswith("http")]
+                if results:
+                    return [
+                        Found(urlsplit(r["href"]).netloc.removeprefix("www."), f"{r['title']}. {r['body']} ({r['href']})", r["href"])
+                        for r in results
+                    ]
+            except Exception as error:  # ddgs raises many kinds, and any of them means no results
+                problem = error
+        raise LookupFailed(f"the web search did not work ({type(problem).__name__ if problem else 'no results'}).") from problem
+    finally:
+        pool.shutdown(wait=False)
 
 
 def read_page(address):
@@ -97,6 +108,15 @@ def read_page(address):
     if len(text) < 100:
         raise LookupFailed("this page has no text I can read. Try another page.")
     return [Found(urlsplit(address).netloc.removeprefix("www."), text[:MOST_LETTERS], address)]
+
+
+def exists(address):
+    """False only when the website itself says that there is no such page."""
+    try:
+        with requests.get(address, headers=BROWSER, timeout=8, stream=True) as reply:
+            return reply.status_code not in (404, 410)
+    except requests.RequestException:
+        return True  # we can't tell
 
 
 def download(address):
