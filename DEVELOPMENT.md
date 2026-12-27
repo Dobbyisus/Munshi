@@ -54,7 +54,7 @@ Reply            show the result on screen
 
 **One model, one question a step.** When the screen has a big empty area, such as the canvas in Paint, Gemma gets a picture of it in the same question. It can answer with the `mouse` tool, which follows SVG shapes: to draw, drag, sign or click a spot, in any app. Don't add a model or an extra call for one kind of task. Prism only reads text, so Gemma itself judges a drawing, and code tells it how much of the movement really left a mark.
 
-**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, move the mouse, look things up and ask. Gemma 4 chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
+**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, move the mouse, look things up, read aloud and ask. Gemma 4 chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
 
 **Full access, with one question.** Munshi may use every app, window and key. Code checks every action before it runs, whatever the model asks for, and shows a Yes or No question before anything hard to undo. New text goes after the user's own text, unless they asked to replace it.
 
@@ -131,6 +131,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `start.bat`, `munshi/__main__.py` | Starts Munshi for typed requests, and sets it up the first time |
 | `munshi/window.py` | The floating Bolo button |
 | `munshi/listen.py` | Records the voice and turns it into English text |
+| `munshi/speak.py` | Reads text aloud with Bulbul |
 | `munshi/agent.py` | The loop: ask for a step, run it, look at the result |
 | `munshi/tools.py` | The tools, and the safety rules around them |
 | `munshi/sarvam.py` | Talks to the models. `STEP_MODEL` sets which one picks the steps |

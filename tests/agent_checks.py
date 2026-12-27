@@ -300,6 +300,81 @@ class SafetyChecks(unittest.TestCase):
         self.hands.press_keys.assert_called_once_with(["ctrl", "shift", "t"])
 
 
+class ReadAloudChecks(unittest.TestCase):
+    LONG = "Yeh ek lambi khabar hai. " * 10
+
+    def setUp(self):
+        self.computer = tools.Computer("a task")
+        self.runtime = self.computer.runtime = Mock()
+        self.runtime.stop.stopped = False
+        self.runtime.get_elements().further.return_value = []
+        self.look(item("text", self.LONG[:120].strip(), self.LONG), item("text", "Namaste"), item("button", "Share"))
+        speaking = patch.object(tools, "speak", return_value=0)
+        self.speak = speaking.start()
+        self.addCleanup(speaking.stop)
+
+    def look(self, *items):
+        self.runtime.windows.target.return_value = Window(1, "News", "Brave", 7)
+        self.runtime.get_elements().look.return_value = items
+
+    def read(self, *lines, **more):
+        return self.computer.use("read_aloud", {"lines": list(lines), "language": "hi-IN"}, **more)
+
+    def spoken(self):
+        return self.speak.call_args[0][0]
+
+    def test_a_long_line_is_read_to_its_end(self):
+        seen = self.computer.use("read_screen", {})
+        self.assertNotIn(self.LONG.strip(), seen)  # the model sees only the start
+        line = next(line for line in seen.splitlines() if "lambi khabar" in line)
+        self.assertIn("Read it aloud", self.read(line, "text: Namaste"))
+        self.assertEqual(self.spoken(), f"{self.LONG.strip()}\nNamaste")
+
+    def test_a_short_part_is_not_made_longer(self):
+        self.computer.use("read_screen", {})
+        self.read("Yeh ek lambi khabar hai.")
+        self.assertEqual(self.spoken(), "Yeh ek lambi khabar hai.")
+
+    def test_reads_only_what_the_model_has_seen(self):
+        self.assertIn("look at the screen first", self.read("Namaste", ahead=True))
+        self.speak.assert_not_called()
+
+    def test_hidden_numbers_stay_hidden(self):
+        self.look(item("text", ("Mera number 98765 43210 hai. " + self.LONG)[:120], "Mera number 98765 43210 hai. " + self.LONG))
+        seen = self.computer.use("read_screen", {})
+        self.read(next(line for line in seen.splitlines() if "Mera number" in line))
+        self.assertIn("lambi khabar", self.spoken())
+        self.assertNotIn("98765", self.spoken())
+        self.assertNotIn("hidden", self.spoken())
+
+    def test_never_pays_twice_for_the_same_text(self):
+        self.read("Namaste")
+        self.assertIn("already", self.read("Namaste"))
+        self.speak.assert_called_once()
+
+    def test_one_task_has_a_limit(self):
+        self.read("a" * tools.MOST_LETTERS)
+        self.assertIn("enough", self.read("Namaste"))
+        self.speak.assert_called_once()
+
+    def test_says_what_was_left_out_and_what_went_wrong(self):
+        self.speak.return_value = 300
+        self.assertIn("last 300 letters", self.read("Namaste"))
+        self.speak.side_effect = tools.SpeakError("Speaker nahi chal raha.")
+        self.assertIn("NOT DONE: the voice did not work. Tell the user: Speaker", self.read("Aur kuch"))
+
+    def test_stopping_the_voice_ends_the_task(self):
+        self.runtime.stop.wait.side_effect = agent.StoppedError
+        with self.assertRaises(agent.StoppedError):
+            self.read("Namaste")
+        self.runtime.stop.stopped = True
+        self.assertTrue(self.speak.call_args.kwargs["stopped"]())
+
+    def test_the_model_can_choose_it(self):
+        self.assertIn("read_aloud", json.dumps(agent.DO_STEPS))
+        self.assertIn("Brave", self.computer.use("read_screen", {}))
+
+
 class SourceChecks(unittest.TestCase):
     def setUp(self):
         self.computer = tools.Computer("a task", ask=Mock())

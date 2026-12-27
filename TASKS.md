@@ -27,7 +27,7 @@ Status is one of: `todo`, `doing`, `review`, `done`, `blocked`, `later`. Don't s
 | 5a. Ask the user | our code | doing | 5 |
 | 6. Check | our code | doing | 3, 5 |
 | 7. Reply | screen | todo | |
-| 7a. Speak the reply | Bulbul v4 Flash | todo | 7, 8 |
+| 7a. Speak the reply (agamya14) | Bulbul v4 Flash | doing | 7, 8 |
 | 8. The loop | our code | doing | 2 to 6 |
 | 8a. Look things up | feedparser, Trafilatura, ddgs | review | 8 |
 | 8b. Connect the voice button (agamya14) | our code | doing | 1, 8 |
@@ -231,6 +231,17 @@ Result in, a message to the user out.
 
 Planned for 28 Dec, once the basic loop works. Block 7 must work fully without it.
 
+**Owner:** agamya14. First, Munshi reads something aloud only when the user asks for it. Speaking every reply can come after that.
+
+- [x] Turn text into a voice and play it, in `munshi/speak.py`. It can stop in the middle. Four voice samples played on a Mac on 27 Dec, not on Windows yet
+- [x] Choose a voice: `roopa_hi_narration`
+- [x] Automatic checks that need no speakers or credits, in `tests/speak_checks.py`
+- [x] A tool that lets Gemma read something from the screen aloud when the user asks, `read_aloud` in `munshi/tools.py`. Tested with pretend screens only
+- [x] Long lines are read to their end. Gemma sees only the first 120 letters, so code fills in the rest from the screen
+- [x] Pressing Escape twice stops the voice. Tested with a pretend voice only
+- [x] Check that Gemma chooses it when asked. On 27 Dec, with made-up screens on a Mac: a news page, a chat, an English notice and today's news all worked, one run each. It first took "this news" for the headlines on the internet, so the rules now say to look at the screen first
+- [ ] Emails and phone numbers are left out, because Munshi hides them from the models. Decide if that is right
+- [ ] Try it on Windows: a web page, a message and a note
 - [ ] Speak the on-screen message with Bulbul v4 Flash, in the user's language
 
 - [ ] Read the news points aloud, one at a time

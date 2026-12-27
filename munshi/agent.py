@@ -17,6 +17,7 @@ from pynput import keyboard
 from munshi.choose import DONE, NOTHING_LEFT, looks_done, nothing_left
 from munshi.question import ask as question_window
 from munshi.sarvam import LONG, SHORT, SarvamError, closing_message, think
+from munshi.speak import LANGUAGES
 from munshi.tools import Computer, Refused, ask_yes_no, named_app
 
 NOTES = Path(__file__).with_name("notes.txt")  # hints about apps and tasks, in plain words
@@ -58,6 +59,12 @@ FINDING THINGS OUT
 - When you sum something up, choose at most the 7 most useful points and say each in one plain sentence, in your own words.
 - At the end of every point that comes from what you looked up, put its number, like [3]. The name of the source is filled in for you.
 - Put each item of a list on its own line, starting with "- ".
+
+READING ALOUD
+- When the user asks you to read something to them, use read_aloud. Otherwise never use it.
+- What they want to hear is usually open in front of them already, also when they say "this news" or "the last message". So use read_screen first. Look somewhere else only if it isn't there, or if they asked for today's news or named a place.
+- Then read just the part they asked for, word for word, and leave out buttons, menus and adverts. Sum it up only if they asked for that.
+- If the text goes on further down, read what you see, then scroll, and read only what is new.
 
 FINISHING
 - Call finish as soon as the screen shows that every part is done. A page is open when its own content is on the screen, not when only its name is in a list or menu.
@@ -136,6 +143,14 @@ TOOLS = [
     tool("news", "Get today's news stories from trusted sources."),
     tool("search", "Search the web.", ["query"], query=TEXT),
     tool("read_page", "Read the text of a web page, without opening it on the screen.", ["address"], address=TEXT),
+    tool(
+        "read_aloud",
+        "Speak to the user with a voice. Only when they asked to hear something, such as \"read this to me\".",
+        ["lines", "language"],
+        lines={"type": "array", "items": TEXT, "description": "What to read, in order: the exact lines from the screen, without the "
+               "part before the colon. Long lines are cut off on your list. Copy what you see, and the rest is filled in"},
+        language={"type": "string", "enum": sorted(LANGUAGES), "description": "The language that these lines are written in"},
+    ),
     tool(
         "ask_user",
         "Ask the user something that only they can know, in their language.",
