@@ -131,6 +131,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `start.bat`, `munshi/__main__.py` | Starts Munshi for typed requests, and sets it up the first time |
 | `munshi/window.py` | The floating Bolo button |
 | `munshi/listen.py` | Records the voice and turns it into English text |
+| `munshi/speak.py` | Reads text aloud with Bulbul |
 | `munshi/agent.py` | The loop: ask for a step, run it, look at the result |
 | `munshi/tools.py` | The tools, and the safety rules around them |
 | `munshi/sarvam.py` | Talks to the models. `STEP_MODEL` sets which one picks the steps |

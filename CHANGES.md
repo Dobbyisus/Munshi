@@ -4,6 +4,13 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: Munshi has a voice (not connected yet)
+
+- **What:** `munshi/speak.py` turns text into speech with Bulbul v4 Flash and plays it. `speak(text, language, stopped)` stops as soon as `stopped()` is True. The voice is `roopa_hi_narration`.
+- **Why:** users can ask Munshi to read something on the screen to them. Many of them find reading hard.
+- **Credits:** ₹2 for 1,000 letters. Long text is paid for part by part, one reading has a limit of 2,500 letters, and nothing is sent twice by itself.
+- **For you:** it is on the branch `feature/speak`. Next comes a tool for Gemma, which needs small changes in `munshi/tools.py` and `munshi/agent.py`. Please say if you are changing those too.
+
 ## 26 Dec 2026: Pages that only work in a browser
 
 - **What:** when a page has no text for `read_page`, Munshi is now told to open the same address in the browser. Before, it was told to try another page.

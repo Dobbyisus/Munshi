@@ -130,6 +130,14 @@ Automatic checks for joining the button to the tasks. They need no microphone, k
 
 On a Mac, use `.venv/bin/python -m unittest tests.voice_checks`.
 
+Automatic checks for the voice. They need no speakers, key or credits. Run them after changing `munshi/speak.py`:
+
+```powershell
+.venv\Scripts\python -m unittest tests.speak_checks
+```
+
+On a Mac, use `.venv/bin/python -m unittest tests.speak_checks`.
+
 Microphone test. It records 5 seconds and plays them back. Nothing is saved or sent:
 
 ```powershell
