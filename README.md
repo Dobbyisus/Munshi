@@ -69,7 +69,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 85 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 86 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks

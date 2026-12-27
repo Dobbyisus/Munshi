@@ -323,6 +323,12 @@ class LookupChecks(unittest.TestCase):
             with self.subTest(address), self.assertRaises(lookup.LookupFailed):
                 lookup.check_public(address)
 
+    def test_a_page_without_text_is_opened_in_the_browser(self):
+        """Many modern pages build their text there. "Try another page" sent Munshi to the wrong websites."""
+        with patch.object(lookup, "download", return_value=b"<html><body><div id='root'></div></body></html>"):
+            with self.assertRaisesRegex(lookup.LookupFailed, "Use open with the same address"):
+                lookup.read_page("https://example.com/jobs")
+
     def test_only_stories_from_the_last_day(self):
         now = time.gmtime()
         old = time.gmtime(time.time() - 3 * 86400)

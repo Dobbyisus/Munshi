@@ -106,7 +106,8 @@ def read_page(address):
         address = "https://" + address
     text = trafilatura.extract(download(address)) or ""
     if len(text) < 100:
-        raise LookupFailed("this page has no text I can read. Try another page.")
+        # Many modern pages only build their text inside a browser. The page itself is fine.
+        raise LookupFailed("this page shows its text only in a browser. Use open with the same address, and read it on the screen.")
     return [Found(urlsplit(address).netloc.removeprefix("www."), text[:MOST_LETTERS], address)]
 
 
