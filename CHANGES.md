@@ -4,6 +4,15 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: Tested again, and the README shows the results
+
+- **What:** we ran all 32 everyday tasks again, and the four examples on the website word for word. The README has the new results, what doesn't work yet, and links to the website and these files.
+- **Results:** 31 of 32 worked, 8.2 seconds each. The website's examples worked, but the news and the C: space only 1 time out of 2.
+- **Fixed:** a file name such as `news.txt` was taken for a website, so saving failed. Tested with pretend screens only.
+- **Not fixed yet:** Munshi once wrote down the space of the whole disk instead of the C: drive. See block 11 of `TASKS.md`.
+- **Setup:** a fresh download installed in about 2 minutes, and all 116 checks passed. We didn't click through `start.bat` itself.
+- **For you:** the fix is in `write` in `munshi/tools.py`, and the website is the same as before.
+
 ## 27 Dec 2026: The landing page fits on phones
 
 - **What:** the flower no longer covers the text. On phones it sits in the middle, below the words. The page is now also on Netlify, at https://trymunshi.netlify.app/, which updates itself from `docs` on `main`.
