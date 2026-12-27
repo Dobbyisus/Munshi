@@ -17,14 +17,17 @@ from types import SimpleNamespace
 from munshi.window import BUBBLE, CHECK_EVERY, READY, WORKING, MunshiButton
 
 USUAL_LANGUAGE = "hi-IN"  # when Sarvam can't tell which language was spoken
+SAYING = "saying"  # the task is over, and its message is being spoken
 
 
 class Voice:
     """do_task gets the request in English and the user's language.
-    It returns something with worked (True or False) and message (for the user)."""
+    It returns something with worked (True or False) and message (for the user).
+    say gets that message and the language, and returns when it has been said."""
 
-    def __init__(self, do_task):
+    def __init__(self, do_task, say=None):
         self.do_task = do_task
+        self.say = say
         self.results = queue.Queue()  # how the background task hands its result back
         self.button = MunshiButton(on_heard=self.start_task)
 
@@ -37,8 +40,12 @@ class Voice:
 
     def work(self, heard):
         """Runs in the background, so it must not touch the button."""
+        language = heard.language or USUAL_LANGUAGE
         try:
-            result = self.do_task(heard.text, heard.language or USUAL_LANGUAGE)
+            result = self.do_task(heard.text, language)
+            if self.say and result.message and not getattr(result, "said", False):
+                self.results.put((SAYING, result.message))
+                self.say(result.message, language)
             self.results.put((result.worked, result.message))
         except Exception:  # whatever went wrong, the user must be able to try again
             logging.exception("The task crashed")
@@ -50,7 +57,10 @@ class Voice:
         except queue.Empty:
             self.button.root.after(CHECK_EVERY, self.check_result)
             return
-        if worked:
+        if worked == SAYING:  # still busy, so that a click doesn't record Munshi's own voice
+            self.button.show(WORKING, message)
+            self.button.root.after(CHECK_EVERY, self.check_result)
+        elif worked:
             self.button.show(READY, message or "Kaam ho gaya.")
         else:
             self.button.show_problem(message or "Yeh kaam nahi ho paya.")
@@ -67,16 +77,17 @@ def pretend_task(request, language):
 
 
 def main():
+    say = None
     if "--pretend" in sys.argv:
         do_task = pretend_task
     elif sys.platform == "win32":
-        from munshi.agent import run as do_task  # only loads on Windows
+        from munshi.agent import run as do_task, say  # only loads on Windows
     else:
         print("Real tasks need a Windows PC. To try the button, add --pretend")
         return 1
     if sys.stdout:
         sys.stdout.reconfigure(encoding="utf-8")  # the loop prints its steps, sometimes in Hindi
-    Voice(do_task).run()
+    Voice(do_task, say).run()
     return 0
 
 

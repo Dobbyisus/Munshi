@@ -10,14 +10,14 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from localdive.safety.killswitch import StoppedError
+from localdive.safety.killswitch import KillSwitch, StoppedError
 from localdive.safety.takeover import TakeoverWatcher
 from pynput import keyboard
 
 from munshi.choose import DONE, NOTHING_LEFT, looks_done, nothing_left
 from munshi.question import ask as question_window
 from munshi.sarvam import LONG, SHORT, SarvamError, closing_message, think
-from munshi.speak import LANGUAGES
+from munshi.speak import LANGUAGES, speak, spoken_form
 from munshi.tools import Computer, Refused, ask_yes_no, named_app
 
 NOTES = Path(__file__).with_name("notes.txt")  # hints about apps and tasks, in plain words
@@ -218,6 +218,7 @@ class Result(NamedTuple):
     worked: bool
     message: str
     steps: int
+    said: bool = False  # Munshi already read something aloud, so the message needs no voice
 
 
 def question(request, language, history, happened, facts="", picture=None):
@@ -424,6 +425,21 @@ def watch_escape(stop):
     return listener
 
 
+def say(message, language, show=print):
+    """Say the closing message of a spoken request. Pressing Escape twice stops the voice."""
+    text, stop = spoken_form(message, language), KillSwitch()
+    if not text:
+        return
+    escape = watch_escape(stop)
+    try:
+        show("   saying it")
+        speak(text, language, stopped=lambda: stop.stopped)
+    except Exception as problem:  # the message is on the screen anyway
+        show(f"   the voice did not work: {problem}")
+    finally:
+        escape.stop()
+
+
 def watch_mouse(runtime):
     """When the user moves the mouse, Munshi waits, and goes on once it has been still for a moment."""
     hands = runtime.get_actuator()
@@ -482,7 +498,7 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                             doubt = f"NOT FINISHED: {problem}"
                     if not doubt:
                         show(f"   finish, {'it worked' if arguments.get('worked') else 'it did not work'}: {message}")
-                        return Result(bool(arguments.get("worked")), message, count_steps(history))
+                        return Result(bool(arguments.get("worked")), message, count_steps(history), bool(computer.read_out))
                     doubts += 1
                     if doubts > MOST_DOUBTS:
                         return Result(False, "Mujhe pakka nahi hai ki kaam poora hua. Ek baar dekh lijiye.", count_steps(history))
@@ -511,7 +527,8 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
             if not failed and not circles and history[-1][0] not in ("finish", "note", *LOOKED_UP):
                 message = finish_early(request, language, history, happened, computer, show)
                 if message:
-                    return Result(True, message, count_steps(history))
+                    show(f"   finish, nothing is left to do: {message}")
+                    return Result(True, message, count_steps(history), bool(computer.read_out))
             if count_steps(history) >= MOST_STEPS:
                 break
         return Result(False, "Yeh kaam bahut lamba ho gaya, isliye main ruk gaya.", count_steps(history))

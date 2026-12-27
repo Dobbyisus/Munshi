@@ -69,6 +69,28 @@ class VoiceChecks(unittest.TestCase):
         self.assertEqual(self.asked, [("Open Calculator", "hi-IN")])
         self.assertEqual(self.button.message, "Ho gaya.")
 
+    def test_the_answer_is_shown_and_said_before_it_listens_again(self):
+        talking, quiet = threading.Event(), threading.Event()
+        self.voice.say = Mock(side_effect=lambda *what: talking.set() or quiet.wait(5))
+        self.speak()
+        self.finish.set()
+        while not talking.is_set() or self.button.message != "Ho gaya.":
+            self.keep_going(0.02)
+        self.button.press()  # it must not record its own voice
+        self.assertEqual(self.button.state, WORKING)
+        quiet.set()
+        self.wait_for(READY)
+        self.voice.say.assert_called_once_with("Ho gaya.", "hi-IN")
+        self.assertEqual(self.button.message, "Ho gaya.")
+
+    def test_what_was_read_aloud_already_is_not_said_again(self):
+        self.voice.say = Mock()
+        self.result = SimpleNamespace(worked=True, message="Padh diya.", said=True)
+        self.speak()
+        self.finish.set()
+        self.wait_for(READY)
+        self.voice.say.assert_not_called()
+
     def test_the_button_keeps_moving_and_ignores_clicks_while_working(self):
         self.speak()
         moves = self.button.moves

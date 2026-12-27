@@ -242,7 +242,8 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 - [x] Check that Gemma chooses it when asked. On 27 Dec, with made-up screens on a Mac: a news page, a chat, an English notice and today's news all worked, one run each. It first took "this news" for the headlines on the internet, so the rules now say to look at the screen first
 - [ ] Emails and phone numbers are left out, because Munshi hides them from the models. Decide if that is right
 - [ ] Try it on Windows: a web page, a message and a note
-- [ ] Speak the on-screen message with Bulbul v4 Flash, in the user's language
+- [x] Speak the on-screen message with Bulbul v4 Flash, in the user's language. Only after a spoken request
+- [ ] Write our fixed messages in Devanagari too, so that they can be spoken
 
 - [ ] Read the news points aloud, one at a time
 

@@ -4,6 +4,14 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: Munshi says its reply out loud
+
+- **What:** after a spoken request, Munshi shows its closing message and says it. The flower stays green until it has finished, so it can't record itself. Escape twice stops the voice. Typed requests stay silent.
+- **Why:** asked by voice when it gets cold in Delhi, it found the answer twice and only showed it. Saaras had turned the request into "tell me", so Gemma never chose `read_aloud`. A rule for that depended on the exact words, so now code does it.
+- **Good to know:** nothing is said twice when `read_aloud` was used. The names of sources are only shown. Our fixed messages in Roman letters stay silent, because Bulbul reads them badly.
+- **Tested:** 8 kinds of requests, 4 times each, with the real Gemma on a pretend PC, and one reply through real speakers on Windows. A reply costs about 20 to 40 paise.
+- **For you:** `say` in `munshi/agent.py`, `spoken_form` in `munshi/speak.py`, and `work` in `munshi/voice.py`. These are your files, so please have a look.
+
 ## 27 Dec 2026: An old message no longer passes for a new one
 
 - **What:** after writing, Munshi looks for the text only in text boxes. `feature/speak` is now merged into `main`, with this fix.

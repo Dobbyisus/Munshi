@@ -31,12 +31,12 @@ We typed these in English, because that is what Munshi works with after it turns
 
 ## Where we are
 
-As of 26 December 2026:
+As of 27 December 2026:
 
-- **Works when you type:** 31 of 32 everyday tasks, in 9 seconds on average. Code checked every result, not a model. This was one run of each task on one PC. We have improved Munshi since then, and haven't repeated all 32.
+- **Works when you type:** 31 of 32 everyday tasks, in 9 seconds on average, on 26 December. Code checked every result, not a model. This was one run of each task on one PC. We have improved Munshi since then, and haven't repeated all 32.
 - **Works by voice too:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat.
 - **Doesn't work well yet:** opening a folder inside another folder, where Munshi may say that it is open when it isn't. Requests about "this website", where it may ask for the address instead of looking at the page. Drawings are outlines only, without colour.
-- **Not built yet:** spoken replies. Munshi answers on the screen.
+- **Speaks:** after a spoken request, Munshi shows its reply and says it out loud. It can also read text on the screen to you. This is new, and we have tried it only a few times on Windows.
 
 ## Run it yourself
 
@@ -65,14 +65,14 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
     .venv\Scripts\python -m munshi.voice
     ```
 
-    An orange flower appears at the top right. Click it, ask for something in Hindi or Hinglish, and click it again. It shows what it heard, turns green while it works, and then shows the result. Drag it to move it, and right-click to close it.
+    An orange flower appears at the top right. Click it, ask for something in Hindi or Hinglish, and click it again. It shows what it heard, turns green while it works, and then shows the result and says it. Drag it to move it, and right-click to close it.
 
-**What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, and your voice in step 5 go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
+**What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice in step 5, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 86 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 116 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
-.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks
+.venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks
 ```
 
 ## How it works
@@ -101,6 +101,7 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 | **Saaras** | Turns Hindi or Hinglish speech into text, and tells us the language |
 | **Sarvam Prism** | Finds the right app and the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
 | **Sarvam 105B** | Writes the closing message to the user in their language |
+| **Bulbul** | Says the replies to spoken requests, and reads text aloud |
 | **Token Factory** | Runs Gemma 4, which plans the steps |
 
 **Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now our code asks Prism, which judges from the steps and the screen in about 0.1 seconds. When Prism isn't sure, Gemma takes a second look, and it also judges drawings, because Prism only reads text. In our live tests, right results scored 0.79 or more and wrong ones 0.57 or less. It isn't perfect: later, it accepted a folder that was only selected, not opened.
