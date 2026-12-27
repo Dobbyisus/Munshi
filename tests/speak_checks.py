@@ -39,6 +39,15 @@ class SplitChecks(unittest.TestCase):
         self.assertEqual(speak.split(" \n "), [])
 
 
+class SpokenFormChecks(unittest.TestCase):
+    def test_sources_and_dashes_are_only_shown(self):
+        self.assertEqual(speak.spoken_form("- ठंड 29 दिसंबर से है (bbc.com; ndtv.in)।\n- कोहरा भी [1]"), "ठंड 29 दिसंबर से है।\nकोहरा भी")
+
+    def test_hindi_in_roman_letters_stays_silent(self):
+        self.assertEqual(speak.spoken_form("Calculator khul gaya hai."), "")
+        self.assertEqual(speak.spoken_form("It gets cold on Tuesday.", "en-IN"), "It gets cold on Tuesday.")
+
+
 class SpeakChecks(unittest.TestCase):
     def read(self, text, **pretend):
         with patch.object(speak, "to_sound", return_value=b"") as bought:

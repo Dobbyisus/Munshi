@@ -481,6 +481,8 @@ class ChooseChecks(unittest.TestCase):
 
 
 class LoopChecks(unittest.TestCase):
+    read_out = []  # what was read aloud in the pretend task
+
     def run_with(self, *calls, happened="ok\nSCREEN NOW: x", done=0.9, left=0.0):
         replies = [
             {"tool_calls": [{"id": str(n), "type": "function",
@@ -497,11 +499,27 @@ class LoopChecks(unittest.TestCase):
             computer.return_value.picture.return_value = None
             computer.return_value.came_up = []
             computer.return_value.with_sources = lambda text: text
+            computer.return_value.read_out = self.read_out
             return agent.run("a task", show=lambda line: None)
 
     def test_finishes(self):
         result = self.run_with(("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))
         self.assertEqual(result, agent.Result(True, "Ho gaya", 1))
+
+    def test_remembers_that_something_was_read_aloud(self):
+        self.read_out = ["a story"]
+        self.assertTrue(self.run_with(("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"})).said)
+
+    def test_the_voice_can_be_stopped_and_never_breaks_the_reply(self):
+        with patch.object(agent, "speak") as speak, patch.object(agent, "watch_escape") as escape:
+            agent.say("हो गया।", "hi-IN", show=lambda line: None)
+            stopped = speak.call_args.kwargs["stopped"]
+            self.assertFalse(stopped())
+            escape.call_args[0][0].stop()  # what pressing Escape twice does
+            self.assertTrue(stopped())
+            speak.side_effect = ValueError("no sound")
+            agent.say("हो गया।", "hi-IN", show=lambda line: None)
+            self.assertEqual(escape.return_value.stop.call_count, 2)
 
     def test_stops_at_once_when_nothing_is_left(self):
         calls = (("open", {"name": "Notepad"}), ("finish", {"worked": True, "message": "Ho gaya"}))

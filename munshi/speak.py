@@ -48,6 +48,15 @@ def speak(text, language=USUAL_LANGUAGE, stopped=lambda: False):
     return left
 
 
+def spoken_form(message, language=USUAL_LANGUAGE):
+    """What to say of a message on the screen, or "" when it is better left silent."""
+    text = re.sub(r"\s*(\([^()]*\)|\[[\d, ]+\])", "", message)  # the sources are only shown
+    text = re.sub(r"^\s*- ", "", text, flags=re.M).strip()
+    # Bulbul reads Hindi in Roman letters badly. Our own fixed messages are written like that.
+    own_letters = re.search(r"[\u0900-\u0dff]", text)  # Devanagari and the other Indian scripts
+    return text if own_letters or language == "en-IN" else ""
+
+
 def split(text):
     """Cut the text into parts of at most PART letters, at the end of a sentence if possible."""
     parts = [""]
