@@ -30,6 +30,10 @@ class LookupFailed(Exception):
     """Nothing was found. The message says why."""
 
 
+class NoSuchWebsite(LookupFailed):
+    """No website has this name."""
+
+
 class Found(NamedTuple):
     source: str  # shown to the user, such as "BBC Hindi, 5:41 PM"
     text: str
@@ -141,6 +145,6 @@ def check_public(address):
     try:
         places = {info[4][0] for info in socket.getaddrinfo(parts.hostname, None)}
     except (OSError, TypeError, UnicodeError) as error:
-        raise LookupFailed("this website does not exist.") from error
+        raise NoSuchWebsite("this website does not exist.") from error
     if parts.scheme not in ("http", "https") or not all(ipaddress.ip_address(p).is_global for p in places):
         raise LookupFailed("only public websites can be read.")

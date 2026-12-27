@@ -68,6 +68,17 @@ class SafetyChecks(unittest.TestCase):
         self.assertIn("wants to keep", self.computer.use("write", {"text": "hello", "replace": True}))
         self.hands.type_text.assert_not_called()
 
+    def test_a_file_name_is_not_a_website(self):
+        """"news.txt" was refused again and again, because there is no such website."""
+        self.look(Window(1, "Save as", "Notepad", 7), item("combobox", "File name:", "news.txt", focused=True))
+        with patch.object(lookup.socket, "getaddrinfo", side_effect=OSError):
+            self.assertIn("Written", self.computer.use("write", {"text": "news.txt", "box": "File name:", "replace": True}))
+            for address in ("https://news.txt", "news.txt/today"):  # these can only be websites
+                with self.subTest(address):
+                    self.assertIn("does not exist", self.computer.use("write", {"text": address}))
+        with patch.object(lookup.socket, "getaddrinfo", return_value=[(0, 0, 0, "", ("192.168.1.1", 0))]):
+            self.assertIn("only public websites", self.computer.use("write", {"text": "router.home"}))
+
     def test_an_old_message_with_the_same_words_is_not_the_new_one(self):
         old = "Kal milte hain, " * 10
         bubble = item("text", old[:120], old, box=(10, 100, 40, 10))  # smaller than the box

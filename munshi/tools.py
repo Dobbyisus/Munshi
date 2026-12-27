@@ -448,7 +448,12 @@ class Computer:
         replace_text = replace is True or replace == "true"
         text = self.with_sources(text)
         if ADDRESS.match(text.strip()):  # typing it into a browser is the same as opening it
-            self._check_address(text.strip() if "://" in text else "https://" + text.strip())
+            try:
+                self._check_address(text.strip() if "://" in text else "https://" + text.strip())
+            except lookup.NoSuchWebsite:
+                if "/" in text:
+                    raise
+                # Without a slash it is something else with a dot, such as the file name "news.txt".
         end = time.monotonic() + (NEXT_SECONDS if self.ahead else 0)
         while True:  # the step before this one may still be opening something
             boxes = [e for e in self._items() if e.role in ("textbox", "combobox") and e.enabled]
