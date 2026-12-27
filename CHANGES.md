@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 26 Dec 2026: Pages that only work in a browser
+
+- **What:** when a page has no text for `read_page`, Munshi is now told to open the same address in the browser. Before, it was told to try another page.
+- **Why:** many modern pages build their text in the browser. On one of them, Munshi wandered off to other websites and needed over a minute. Now it takes about 10 seconds in the same pretend test, and it worked live.
+- **For you:** one line in `munshi/lookup.py`, and a check for it.
+
 ## 26 Dec 2026: The README shows where we are
 
 - **What:** `README.md` has the results of the last full test, a list of what works and what doesn't yet, and how to start Munshi by voice. The start window no longer says that voice isn't connected.
