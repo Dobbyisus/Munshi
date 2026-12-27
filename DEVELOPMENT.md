@@ -142,6 +142,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `munshi/shapes.py` | Turns SVG shapes into points for the mouse |
 | `munshi/question.py` | The window that asks the user something, with choices |
 | `tests/task_bench.py` | Runs 32 everyday tasks and checks the results with code |
+| `docs/index.html` | The landing page, one file with its drawings inside. GitHub Pages can serve it from `docs` on `main` |
 | `munshi/notes.txt`, `munshi/news_sources.txt` | Hints about apps, and the news sources, in plain text |
 
 ## Tests

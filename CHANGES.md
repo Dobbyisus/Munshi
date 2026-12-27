@@ -4,6 +4,13 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: A landing page
+
+- **What:** `docs/index.html` is a website for Munshi. It opens with a munshi who turns into our flower, then shows four example tasks. To put it online, turn on GitHub Pages for `docs` on `main`.
+- **Why:** people can see what Munshi does without installing it.
+- **Still to do:** of the four examples, only the job openings one has been run from start to finish. Try the news, Paint and Windows version ones, or swap them. The page also says to double-click `start.bat`, which still starts the typed version.
+- **For you:** the text can be edited straight in the file. To see it, open the file in a browser. Add `#story` to the address to play the opening again.
+
 ## 27 Dec 2026: Munshi says its reply out loud
 
 - **What:** after a spoken request, Munshi shows its closing message and says it. The flower stays green until it has finished, so it can't record itself. Escape twice stops the voice. Typed requests stay silent.
