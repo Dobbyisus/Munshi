@@ -1,7 +1,7 @@
 """Munshi by voice: click the flower, speak, and Munshi does the task.
 
 This joins two halves: the button (munshi/window.py) and the loop that does tasks
-(munshi/agent.py). Run it from the project folder:
+(munshi/agent.py). start.bat runs it. You can also run it from the project folder:
 
     .venv\\Scripts\\python -m munshi.voice                (Windows, real tasks)
     .venv/bin/python -m munshi.voice --pretend          (Mac, a pretend task)
@@ -18,6 +18,25 @@ from munshi.window import BUBBLE, CHECK_EVERY, READY, WORKING, MunshiButton
 
 USUAL_LANGUAGE = "hi-IN"  # when Sarvam can't tell which language was spoken
 SAYING = "saying"  # the task is over, and its message is being spoken
+WELCOME = """
+==============================  MUNSHI  ==============================
+Look for the orange flower at the top right of your screen. Click it,
+ask for something in Hindi or Hinglish, and click it again.
+
+- While the flower is green, Munshi is working. Keep your hands off the
+  mouse and keyboard.
+- Press Escape twice quickly to stop it. If you move the mouse, it
+  waits until you are done.
+- It can use any app, and it asks before anything hard to undo, such
+  as paying, deleting or sending.
+- Your voice and the text of the windows it uses are sent to Sarvam, and
+  sometimes the names of your installed apps. When it is stuck, it also
+  sends a picture of the window. Close anything private first.
+- Keep this window open. You can minimise it. To close Munshi,
+  right-click the flower.
+- To type instead of speaking, double-click start-typing.bat.
+======================================================================
+"""
 
 
 class Voice:
@@ -77,16 +96,22 @@ def pretend_task(request, language):
 
 
 def main():
+    if sys.stdout:
+        sys.stdout.reconfigure(encoding="utf-8")  # the loop prints its steps, sometimes in Hindi
     say = None
     if "--pretend" in sys.argv:
         do_task = pretend_task
     elif sys.platform == "win32":
+        from munshi.__main__ import problem_with_setup
         from munshi.agent import run as do_task, say  # only loads on Windows
+        problem = problem_with_setup()  # better now than after the user has spoken
+        if problem:
+            print(problem)
+            return 1
+        print(WELCOME)
     else:
         print("Real tasks need a Windows PC. To try the button, add --pretend")
         return 1
-    if sys.stdout:
-        sys.stdout.reconfigure(encoding="utf-8")  # the loop prints its steps, sometimes in Hindi
     Voice(do_task, say).run()
     return 0
 

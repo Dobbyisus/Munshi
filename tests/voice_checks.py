@@ -6,13 +6,14 @@ so nothing is recorded, sent, clicked or charged. Run them from the project fold
 """
 
 import logging
+import sys
 import threading
 import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from munshi import window
+from munshi import voice, window
 from munshi.listen import Heard
 from munshi.voice import Voice
 from munshi.window import LISTENING, READY, RED, WORKING
@@ -138,6 +139,21 @@ class VoiceChecks(unittest.TestCase):
         self.wait_for(READY)
         self.button.press()
         self.assertEqual(self.button.state, LISTENING)
+
+
+
+@unittest.skipUnless(sys.platform == "win32", "real tasks need Windows")
+class StartChecks(unittest.TestCase):
+    def start(self, problem):
+        with patch.object(sys, "argv", ["voice"]), patch.object(sys, "stdout", Mock()), patch.object(voice, "Voice") as flower:
+            with patch("munshi.__main__.problem_with_setup", return_value=problem):
+                return voice.main(), flower().run.called
+
+    def test_a_wrong_key_is_found_before_the_user_speaks(self):
+        self.assertEqual(self.start("Your key is wrong."), (1, False))
+
+    def test_the_flower_opens_when_all_is_well(self):
+        self.assertEqual(self.start(None), (0, True))
 
 
 if __name__ == "__main__":
