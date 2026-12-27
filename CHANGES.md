@@ -4,12 +4,13 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
-## 27 Dec 2026: Munshi has a voice (not connected yet)
+## 27 Dec 2026: Munshi can read the screen aloud (not tried on Windows yet)
 
-- **What:** `munshi/speak.py` turns text into speech with Bulbul v4 Flash and plays it. `speak(text, language, stopped)` stops as soon as `stopped()` is True. The voice is `roopa_hi_narration`.
-- **Why:** users can ask Munshi to read something on the screen to them. Many of them find reading hard.
-- **Credits:** ₹2 for 1,000 letters. Long text is paid for part by part, one reading has a limit of 2,500 letters, and nothing is sent twice by itself.
-- **For you:** it is on the branch `feature/speak`. Next comes a tool for Gemma, which needs small changes in `munshi/tools.py` and `munshi/agent.py`. Please say if you are changing those too.
+- **What:** a new tool, `read_aloud`. When the user asks to hear something, Gemma picks the lines and `munshi/speak.py` speaks them with Bulbul v4 Flash, in the voice `roopa_hi_narration`. Other replies stay on the screen.
+- **Why:** many of our users find reading hard.
+- **What we learned:** the screen list cuts every line after 120 letters. `munshi/eyes.py` now keeps the whole line in `value` for plain text and list items, and only the voice uses it. Gemma's list is the same as before.
+- **Credits:** ₹2 for 1,000 letters. Long text is paid for part by part, the same text is never read twice in a task, and one reading stops at 2,500 letters.
+- **For you:** it is on the branch `feature/speak`. It changes `munshi/tools.py`, `munshi/agent.py` and `munshi/eyes.py`. Please try it on Windows with a web page, a message and a note, and press Escape twice while it speaks. The list is in block 7a.
 
 ## 26 Dec 2026: Pages that only work in a browser
 

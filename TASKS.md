@@ -236,8 +236,11 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 - [x] Turn text into a voice and play it, in `munshi/speak.py`. It can stop in the middle. Four voice samples played on a Mac on 27 Dec, not on Windows yet
 - [x] Choose a voice: `roopa_hi_narration`
 - [x] Automatic checks that need no speakers or credits, in `tests/speak_checks.py`
-- [ ] A tool that lets Gemma read something from the screen aloud when the user asks
-- [ ] Pressing Escape twice stops the voice
+- [x] A tool that lets Gemma read something from the screen aloud when the user asks, `read_aloud` in `munshi/tools.py`. Tested with pretend screens only
+- [x] Long lines are read to their end. Gemma sees only the first 120 letters, so code fills in the rest from the screen
+- [x] Pressing Escape twice stops the voice. Tested with a pretend voice only
+- [ ] Check that Gemma chooses it when asked, and only then
+- [ ] Emails and phone numbers are left out, because Munshi hides them from the models. Decide if that is right
 - [ ] Try it on Windows: a web page, a message and a note
 - [ ] Speak the on-screen message with Bulbul v4 Flash, in the user's language
 

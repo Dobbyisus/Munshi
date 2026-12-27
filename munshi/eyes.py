@@ -174,7 +174,8 @@ class QuickEyes(UiaSource):
         if kind == TEXT or kind == ROW:
             role = "text" if kind == TEXT else "listitem"
             enabled = bool(item.CachedIsEnabled)
-            return Element(number, role, name, None, box, enabled=enabled) if name else None
+            whole = str(item.CachedName or "")[:MOST_TEXT].strip()  # the name is cut after 120 letters
+            return Element(number, role, name, whole if len(whole) > len(name) else None, box, enabled=enabled) if name else None
         if kind == DOCUMENT:
             if item.GetCachedPropertyValueEx(READ_ONLY, True) is True:
                 return None  # a web page. What is on it has items of its own

@@ -27,6 +27,7 @@ from munshi import apps, lookup, question
 from munshi.choose import find_item
 from munshi.hands import make_runtime
 from munshi.shapes import lines as read_shapes
+from munshi.speak import MOST_LETTERS, SpeakError, speak
 
 ONE_LINE = 54  # a box lower than this holds one line. In pixels, before the screen's zoom
 OPEN_SECONDS = 20  # how long an app may take to show its window
@@ -41,6 +42,7 @@ BANK = re.compile(r"bank|बैंक", re.I)
 NUMBER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")  # how the model points to a source, such as [3] or [3, 8]
 FEW_ITEMS = 8  # an app that lists fewer needs a picture
 ADDRESS = re.compile(r"(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?$")  # a web address and nothing else
+MOST_NAME = 120  # letters to show of one item
 MOST_BOX, MOST_FOCUSED = 200, 3000  # letters to show from a text box, and from the one in use
 MOST_LEFT = 30  # lines of text to remember from each window
 MOST_NEW, MOST_LINE = 8, 70  # new items to name after a step, and letters of each
@@ -220,6 +222,7 @@ class Computer:
         self.passed = []  # text that is out of sight since the last scrolling
         self.left = {}  # the text we last saw in each window, so it isn't lost in the next app
         self.last_look = ""  # what read_screen returned the last time
+        self.read_out = []  # texts it read aloud in this task
         self.runtime = make_runtime()
 
     def use(self, name, arguments, ahead=False, more=False):
@@ -240,6 +243,7 @@ class Computer:
             "news": self.news,
             "search": self.search,
             "read_page": self.read_page,
+            "read_aloud": self.read_aloud,
             "ask_user": self.ask_user,
         }.get(name)
         if tool is None:
@@ -644,6 +648,30 @@ class Computer:
     def read_page(self, address):
         return self._remember(lookup.read_page(address), "page")
 
+    def read_aloud(self, lines, language):
+        """Speak to the user. Every letter costs credits, so it never reads the same text twice."""
+        if self.ahead:
+            raise Refused("look at the screen first, and then do this as the first step.")
+        lines = [lines] if isinstance(lines, str) else lines
+        text = self.with_sources("\n".join(self._whole_lines(lines))).replace("(hidden)", "").strip()
+        if not text:
+            raise Refused("there is nothing to read. Give the lines to read.")
+        if text in self.read_out:
+            raise Refused("this was read aloud already. Go on with the rest of the task, or finish.")
+        if sum(map(len, self.read_out)) >= MOST_LETTERS:
+            raise Refused("this is enough for one task. Finish, and tell the user to ask again to hear more.")
+        stop = self.runtime.stop
+        try:
+            left = speak(text, language, stopped=lambda: stop.stopped)
+        except SpeakError as problem:
+            raise Refused(f"the voice did not work. Tell the user: {problem}") from problem
+        stop.wait()  # ends the task if the user stopped the voice
+        self.read_out.append(text)
+        happened = "Read it aloud to the user." + (
+            f" It was too long, so the last {left} letters were left out. Tell the user." if left else ""
+        )
+        return self._with_screen(happened) if self.used_a_window else happened
+
     def ask_user(self, question, options=()):
         answer = self.ask_open(question, options)
         self.runtime.stop.wait()
@@ -651,6 +679,19 @@ class Computer:
             "The user closed the question without an answer, so they don't want to go on. "
             "Call finish with worked = false."
         )
+
+    def _whole_lines(self, lines):
+        """The model sees only the start of a long line. Find the rest on the screen, so the user hears all of it."""
+        items = self._items() if self.used_a_window else []
+        roles = {item.role for item in items}
+        for line in lines:
+            role, _, rest = line.partition(": ")
+            line = " ".join((rest if role in roles else line).split())
+            if line.endswith("...") or MOST_NAME - 5 <= len(line) <= MOST_NAME:  # it was cut
+                start = line.removesuffix("...").strip()
+                texts = [PERSONAL.sub("(hidden)", " ".join(tidy(text or "").split())) for e in items for text in (e.name, e.value)]
+                line = max((text for text in texts if start and text.startswith(start)), key=len, default=line)
+            yield line
 
     # ---- sources ----
 
@@ -831,7 +872,7 @@ class Computer:
         return f" New on the screen: {' | '.join(new[:MOST_NEW])}{f' and {len(new) - MOST_NEW} more' if len(new) > MOST_NEW else ''}."
 
     def _describe(self, item):
-        name = PERSONAL.sub("(hidden)", " ".join(item.name.split())[:120])
+        name = PERSONAL.sub("(hidden)", " ".join(item.name.split())[:MOST_NAME])
         if item.role in ("textbox", "combobox"):
             if not name and not item.focused:
                 return ""  # it can't be named, so it can't be used
