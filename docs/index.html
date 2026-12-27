@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill:hover{background:#7A1414;color:#fff}
 .roofs{position:absolute;left:0;bottom:-1px;width:100%;height:max(220px,13.8vw)}
 
-#hero{position:relative;overflow:hidden;min-height:max(100vh,700px);min-height:max(100svh,700px);background:var(--dawn)}
+#hero{--sun:clamp(230px,min(37vw,51vh),560px);position:relative;overflow:hidden;min-height:max(100vh,700px);min-height:max(100svh,700px);background:var(--dawn)}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:22px}
 .name{font-size:32px;line-height:1.2}
 nav{display:flex;align-items:center;gap:22px;font-weight:600}
@@ -43,7 +43,7 @@ nav button{padding:12px 0;border:0;background:none;text-decoration:underline;tex
 .words{padding-top:clamp(24px,5vh,56px)}
 .words p{margin-top:22px;max-width:27em;font-size:22px;line-height:1.45}
 .text{position:relative;z-index:9}
-.sun{position:absolute;z-index:4;right:6%;bottom:56px;width:clamp(230px,min(37vw,51vh),560px)}
+.sun{position:absolute;z-index:4;right:6%;bottom:56px;width:var(--sun)}
 #hero .roofs{z-index:5}
 .sy svg{overflow:visible}
 
@@ -163,7 +163,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;ma
 @keyframes k-w2{0%,32%{opacity:0;transform:translateY(14px)}36%,50%{opacity:1;transform:none}53%,100%{opacity:0;transform:translateY(-8px)}}
 @keyframes k-w3{0%,54%{opacity:0;transform:translateY(14px)}58%,69%{opacity:1;transform:none}72%,100%{opacity:0;transform:translateY(-8px)}}
 @media(max-width:600px){.steps{grid-template-columns:1fr}.steps li{display:grid;grid-template-columns:112px 1fr}.steps b::after{display:none}.steps span{padding:10px 12px}}
-@media(max-width:480px){nav{gap:14px;font-size:16px}nav .pill{padding:11px 18px}.name{font-size:28px}}
+/* The words never run into the flower: they stay beside it, or above it on narrow screens. */
+@media(min-width:901px) and (max-width:1180px){.words h1,.words p{max-width:calc(88vw - var(--sun))}}
+@media(max-width:900px){.words{padding-bottom:calc(var(--sun) + 72px)}}
+@media(max-width:600px){#hero{--sun:clamp(200px,min(72vw,36vh),330px)}.sun{right:calc(50% - var(--sun)/2);bottom:64px}h1{font-size:clamp(42px,12.4vw,60px);line-height:1.06}.words{padding-top:18px}.words p{margin-top:16px;font-size:19px}}
+@media(max-width:480px){header{gap:10px}nav{gap:12px;font-size:16px}nav .pill{padding:11px 15px}.name{font-size:27px}}
+@media(max-width:345px){nav{gap:9px;font-size:14px}nav .pill{padding:10px 12px}.name{font-size:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.kites g{animation:none}}
 </style>
 </head>

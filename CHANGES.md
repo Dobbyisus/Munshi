@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: The landing page fits on phones
+
+- **What:** the flower no longer covers the text. On phones it sits in the middle, below the words. The page is now also on Netlify, at https://trymunshi.netlify.app/, which updates itself from `docs` on `main`.
+- **Why:** on a real phone, the last lines ran across the flower.
+- **For you:** only the styles in `docs/index.html` changed. We measured it in a browser at 29 screen sizes.
+
 ## 27 Dec 2026: A landing page
 
 - **What:** `docs/index.html` is a website for Munshi. It opens with a munshi who turns into our flower, then shows four example tasks. To put it online, turn on GitHub Pages for `docs` on `main`.
