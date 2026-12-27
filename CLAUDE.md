@@ -76,13 +76,13 @@ python3 -m venv .venv
 .venv/bin/python -m pip install sounddevice==0.5.6 requests==2.34.2 python-dotenv==1.2.4
 ```
 
-Munshi itself, from the keyboard. Judges start it by double-clicking `start.bat`, which also does the setup. Type a request or pick an example. It takes over the mouse and keyboard, so warn your user first:
+Munshi from the keyboard. Judges can also double-click `start-typing.bat`. Type a request or pick an example. It takes over the mouse and keyboard, so warn your user first:
 
 ```powershell
 .venv\Scripts\python -m munshi
 ```
 
-Munshi by voice. Click the flower, speak, and click again. It takes over the mouse and keyboard, so warn your user first:
+Munshi by voice. Judges start it by double-clicking `start.bat`, which also does the setup. Click the flower, speak, and click again. It takes over the mouse and keyboard, so warn your user first:
 
 ```powershell
 .venv\Scripts\python -m munshi.voice

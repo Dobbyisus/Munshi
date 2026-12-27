@@ -57,14 +57,23 @@ As of 27 December 2026.
 
 ## Run it yourself
 
-> **You can type or speak.** `start.bat` is for typing, and the easiest way to start. To speak, do steps 1 to 3 first, then go to step 5.
+> **You can speak or type.** `start.bat` opens the flower, for speaking. `start-typing.bat` is for typing. Both do the setup the first time.
 
-You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads/) and a [Sarvam API key](https://indus.sarvam.ai/key-management). We tested on Windows 11 in English.
+You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads/) and a [Sarvam API key](https://indus.sarvam.ai/key-management). To speak, you also need a microphone. We tested on Windows 11 in English.
 
 1. **Download Munshi.** On this page, click **Code**, then **Download ZIP**, and extract it. Or use `git clone https://github.com/Dobbyisus/Munshi.git`.
 2. **Double-click `start.bat`.** The first time, it installs what it needs, which takes about 2 minutes. If Windows shows a warning because the file was downloaded, choose **More info**, then **Run anyway**.
 3. **Paste your Sarvam key** into the file that opens, after `SARVAM_API_KEY=`. Save it, then go back to Munshi's window and press a key.
-4. **Type a request, or press a number to try an example.** Then keep your hands off the mouse and keyboard while it works. Munshi's window lists each step and the result.
+4. **Click the orange flower** at the top right of the screen, ask for something in Hindi or Hinglish, and click it again. Then keep your hands off the mouse and keyboard while it works. For example:
+
+    - "Calculator mein 1275 guna 16 karo, phir jawab Notepad mein likh do"
+    - "Mujhe aaj ki news batao aur points mein likh do"
+
+    The flower shows what it heard and turns green while it works. Then it shows the result and says it. The black window lists each step, so keep it open.
+
+    Press **Escape twice** to stop it at any time. Drag the flower to move it, and right-click it to close Munshi.
+
+5. **To type instead,** double-click `start-typing.bat`. Type a request, or press a number to try an example:
 
     | Try | You should see |
     |---|---|
@@ -74,19 +83,9 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
     | `4` | A new note in Notepad |
     | Your own request | Munshi works out the steps. It won't manage everything, but it should tell you when it can't |
 
-    Press **Escape twice** to stop it at any time.
+**What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice when you speak, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-5. **Speak instead of typing.** Open a terminal in the Munshi folder and run this:
-
-    ```powershell
-    .venv\Scripts\python -m munshi.voice
-    ```
-
-    An orange flower appears at the top right. Click it, ask for something in Hindi or Hinglish, and click it again. It shows what it heard, turns green while it works, and then shows the result and says it. Drag it to move it, and right-click to close it.
-
-**What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice in step 5, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
-
-**Automatic checks:** 117 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 119 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks

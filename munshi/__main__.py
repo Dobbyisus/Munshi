@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python -m munshi
 
-To speak instead of typing, run munshi/voice.py.
+start-typing.bat runs this. To speak instead of typing, use start.bat, which runs munshi/voice.py.
 """
 
 import sys
@@ -19,8 +19,8 @@ WELCOME = """
 Ask for something in Hindi, Hinglish or English. Munshi works out the
 steps and does them on your screen.
 
-NOTE: This window is for typing. To speak instead, close it and run this
-in the Munshi folder: .venv\\Scripts\\python -m munshi.voice
+This window is for typing. To speak instead, close it and double-click
+start.bat.
 
 - While it works, keep your hands off the mouse and keyboard.
 - Press Escape twice quickly to stop it. If you move the mouse, it

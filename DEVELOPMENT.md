@@ -128,7 +128,8 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 
 | File | What it does |
 |---|---|
-| `start.bat`, `munshi/__main__.py` | Starts Munshi for typed requests, and sets it up the first time |
+| `start.bat` | Opens the flower, and sets Munshi up the first time |
+| `start-typing.bat`, `munshi/__main__.py` | The same setup, but for typed requests |
 | `munshi/window.py` | The floating Bolo button |
 | `munshi/listen.py` | Records the voice and turns it into English text |
 | `munshi/speak.py` | Reads text aloud with Bulbul |

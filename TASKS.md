@@ -314,7 +314,7 @@ In `munshi/lookup.py`. Three tools: `news`, `search` and `read_page`.
 - [ ] Escape twice stops the task, and the next request still works
 - [x] A yes or no question from Munshi appears and can be answered
 - [x] Update `README.md` and `munshi/__main__.py`, which said that voice isn't connected
-- [ ] Let `start.bat` start the button
+- [x] Let `start.bat` start the button. Typing is in `start-typing.bat`
 
 **Done when:** three different spoken requests work on Windows, one after another, without restarting.
 

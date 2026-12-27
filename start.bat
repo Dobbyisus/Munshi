@@ -1,5 +1,6 @@
 @echo off
-rem Double-click this file to try Munshi. The first time, it also sets everything up.
+rem Double-click this file to start Munshi's flower and speak. The first time, it also sets everything up.
+rem To type instead of speaking, double-click start-typing.bat.
 chcp 65001 >nul
 cd /d "%~dp0"
 
@@ -25,7 +26,11 @@ echo When you have saved it, come back here.
 pause
 
 :run
-.venv\Scripts\python -m munshi
+if "%~1"=="typing" (
+    .venv\Scripts\python -m munshi
+) else (
+    .venv\Scripts\python -m munshi.voice
+)
 goto end
 
 :nopython

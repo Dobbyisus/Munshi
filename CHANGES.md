@@ -4,6 +4,14 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: start.bat opens the flower
+
+- **What:** double-clicking `start.bat` now sets Munshi up and opens the flower. To type instead, double-click the new `start-typing.bat`. The README has the new steps.
+- **Why:** the website shows a voice assistant, but reviewers got a typing window and needed a command to speak.
+- **Also new:** the flower checks the Sarvam key before it opens. Before, a wrong key only showed after speaking.
+- **Tested:** the whole first-time setup on Windows from a clean copy, without a key, and then opening and closing the flower with a real key. No spoken request was made in this test.
+- **For you:** this finishes a step of your block 8b. It changes `main` in `munshi/voice.py`, so please have a look. `python -m munshi.voice` still works, also with `--pretend`.
+
 ## 27 Dec 2026: Tested again, and the README shows the results
 
 - **What:** we ran all 32 everyday tasks again, and the four examples on the website word for word. The README has the new results, what doesn't work yet, and links to the website and these files.
