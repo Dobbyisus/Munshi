@@ -187,6 +187,7 @@ The tools: open, click, write and press a key. In `munshi/tools.py`.
 - [x] Find and open any app in the Start menu, in `munshi/apps.py`. The list comes from Windows itself, so it suits any PC, language and number of apps. 18 different apps opened on 26 Dec, old-style and Store apps
 - [x] When it isn't sure which app is meant, open nothing and offer the closest names
 - [x] Wait until a newly opened app stops changing before reading it
+- [x] Ask before replacing a file. On 27 Dec, in Paint: Munshi asked, got no answer, and left the old file alone
 - [x] Ask before paying, deleting, installing and shutting down, using localdive's word lists. Tested with pretend screens only
 - [ ] Refuse to type passwords or OTPs. localdive asks first for password boxes, but we should refuse
 - [x] Add new text after the user's own text. Replacing a page of it asks first
@@ -371,6 +372,10 @@ Munshi must work without any code written for one task.
 - [ ] Try many different requests, note which ones work, and count how often. So far: Calculator, Settings, Notepad, today's news, a Hindi Wikipedia question, moving an answer from Calculator to Notepad, opening apps by loose descriptions, the temperature in Weather, and finding the PC's memory in Settings work
 - [x] Scroll, and click items further down by name
 - [x] A test of 32 tasks, checked by code, in `tests/task_bench.py`. On 26 Dec: 23 worked before the changes, 31 in the last full run, 9 seconds each. After that run we fixed the one that failed
+- [x] Run all 32 again with the newer code. On 27 Dec: 31 worked, 8.2 seconds each, one run. "Draw a big circle" came out as an oval, and Munshi said it was done
+- [x] Run the four examples on the website, word for word, checked by code. On 27 Dec: jobs 1 of 1, Paint and save 1 of 1, news and save 1 of 2, Windows version and C: space 1 of 2
+- [x] A file name with an ending, such as `news.txt`, was taken for a website, so Munshi couldn't save. Fixed in `write` in `munshi/tools.py`, and tested with pretend screens only
+- [ ] Munshi wrote down the free space of the whole disk (457 GB) instead of the C: drive (66 GB), and Prism agreed with 0.90. The About page in Settings shows only the whole disk
 - [x] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. After the fix, it worked live
 - [ ] Try Spotify and Escape with the new code
 - [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. And "on this website", where it asks for the address instead of looking at the screen
