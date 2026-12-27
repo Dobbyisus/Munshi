@@ -491,7 +491,8 @@ class Computer:
         # Only believe what is on the screen. Give a slow app a moment to show it.
         end = time.monotonic() + WRITE_SECONDS
         while True:
-            now = [e for e in self._items() if e.value and tidy(text) in tidy(e.value)]
+            # Only in a box: an old message with the same words doesn't count.
+            now = [e for e in self._items() if e.role in ("textbox", "combobox") and e.value and tidy(text) in tidy(e.value)]
             if now or time.monotonic() > end:
                 break
             time.sleep(0.1)
