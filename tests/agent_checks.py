@@ -68,6 +68,17 @@ class SafetyChecks(unittest.TestCase):
         self.assertIn("wants to keep", self.computer.use("write", {"text": "hello", "replace": True}))
         self.hands.type_text.assert_not_called()
 
+    def test_an_old_message_with_the_same_words_is_not_the_new_one(self):
+        old = "Kal milte hain, " * 10
+        bubble = item("text", old[:120], old, box=(10, 100, 40, 10))  # smaller than the box
+        empty = item("textbox", "Type a message to Papa", "", focused=True)
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), bubble, empty)
+        self.assertIn("NOT DONE", self.computer.use("write", {"text": "Kal milte hain"}))
+        filled = item("textbox", "Type a message to Papa", "Kal milte hain", focused=True)
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), bubble, filled)
+        self.assertIn("Written", self.computer.use("write", {"text": "Kal milte hain"}))
+        self.assertEqual(self.computer.draft, "Type a message to Papa\n\nKal milte hain")
+
     def test_sending_shows_the_message_and_the_chat(self):
         box = item("textbox", "Type a message to Papa", "Kal milte hain", focused=True)
         self.look(Window(2, "WhatsApp", "WhatsApp", 7), box)

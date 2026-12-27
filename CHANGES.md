@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 27 Dec 2026: An old message no longer passes for a new one
+
+- **What:** after writing, Munshi looks for the text only in text boxes. `feature/speak` is now merged into `main`, with this fix.
+- **Why:** since long lines keep their whole text for the voice, an old message with the same words counted too. Munshi could say "written" when it wasn't, and the question before Send could show the old message.
+- **For you:** one line in `write` in `munshi/tools.py`, and a check for it. Read aloud still needs its test on Windows, see block 7a.
+
 ## 27 Dec 2026: Munshi can read the screen aloud (not tried on Windows yet)
 
 - **What:** a new tool, `read_aloud`. When the user asks to hear something, Gemma picks the lines and `munshi/speak.py` speaks them with Bulbul v4 Flash, in the voice `roopa_hi_narration`. Other replies stay on the screen.
