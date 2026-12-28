@@ -259,6 +259,26 @@ class SafetyChecks(unittest.TestCase):
                 self.ask.assert_called_once()
         self.hands.click.assert_not_called()
 
+    def test_closing_a_window_does_not_ask_but_losing_work_does(self):
+        """The app asks about unsaved work itself, and then the user decides about "Don't save"."""
+        self.look(Window(1, "Notes", "Notepad", 7), item("button", "Close", closes_window=True), item("button", "Close Tab"))
+        for step in (("click", {"items": "Close"}), ("click", {"items": "Close Tab"}), ("press", {"key": "alt+f4"})):
+            with self.subTest(step):
+                self.assertNotIn("NOT DONE", self.computer.use(*step))
+        self.ask.assert_not_called()
+        self.look(Window(1, "Notes", "Notepad", 7), item("button", "Don't save", closes_window=True))
+        self.computer.use("click", {"items": "Don't save"})
+        self.ask.assert_called_once()
+
+    def test_an_address_from_the_model_must_exist(self):
+        page = "https://en.wikipedia.org/wiki/History_of_Minecraft"
+        with patch.object(lookup, "check_public"), patch.object(tools.Computer, "_open_website", return_value="Opened it.") as opened:
+            with patch.object(lookup, "exists", return_value=False):
+                self.assertIn("no page at this address", self.computer.use("open", {"name": page}))
+            opened.assert_not_called()
+            with patch.object(lookup, "exists", return_value=True):
+                self.assertIn("Opened it.", self.computer.use("open", {"name": page}))
+
     def test_enter_in_a_chat_asks_but_not_in_a_search(self):
         self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("textbox", "Type a message to Papa", "hi", focused=True))
         self.computer.use("press", {"key": "enter"})

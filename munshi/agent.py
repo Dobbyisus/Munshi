@@ -23,7 +23,7 @@ from munshi.tools import Computer, Refused, ask_yes_no, named_app
 NOTES = Path(__file__).with_name("notes.txt")  # hints about apps and tasks, in plain words
 MOST_STEPS, MOST_ANSWERS = 30, 25
 MOST_CIRCLES = 1  # after the first one, the model gets a hint and a picture
-UNSURE = 0.4  # between this and DONE, the step model takes a second look
+UNSURE = 0.3  # between this and DONE, the step model takes a second look
 MOST_DOUBTS = 2  # how often Prism may send the model back to finish the job
 MOST_THOUGHT = 400  # letters of its own thoughts that the model sees again
 SCREEN = "\nSCREEN NOW:"
@@ -32,10 +32,11 @@ RULES = """You are Munshi. You do tasks on a Windows computer for people who fin
 You get the task, the steps done so far and the screen now. Choose the next steps.
 
 UNDERSTANDING THE TASK
-- The user spoke, so a word may be misheard. Take what sounds alike and fits the screen or the apps. Words like "Munji" are your own name.
+- The user spoke, and the text you get may have misheard words, most of all in names and web addresses. Work out what they really said: what sounds alike and fits the screen, the apps or what you know. Words like "Munji" are your own name.
+- So correct a web address before you use it, when a part of it is a slip for a well-known name. For example, "you tube dot come" is youtube.com, and "amazone.in" is amazon.in. Keep the parts that you don't know, such as someone's own name for their site, exactly as they are.
 - Do every part of the task, and nothing that was not asked for. Don't save files unless the user asked for it.
 - Never guess who or what the user means. When several people, files or things fit, or none really does, use ask_user with the ones that fit as options. A group is not a person.
-- Never make up a web address, a name, a number or a fact. Find a page with search first, and open the address it gives. Only the front page of a site you are sure of, such as youtube.com, needs no search.
+- Never make up a name, a number or a fact. Open an address right away when you are sure of it, such as youtube.com or a Wikipedia article. When you aren't, find the page with search and open the address it gives.
 - When the user says what to write or send, use just their words, and add nothing of your own.
 - What was there before this task is not your work. When asked to write, make or draw something, make a new one, on a new empty page: ctrl+n in most apps.
 
@@ -501,7 +502,7 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                         return Result(bool(arguments.get("worked")), message, count_steps(history), bool(computer.read_out))
                     doubts += 1
                     if doubts > MOST_DOUBTS:
-                        return Result(False, "Mujhe pakka nahi hai ki kaam poora hua. Ek baar dekh lijiye.", count_steps(history))
+                        return Result(False, f"मुझे पक्का नहीं है कि यह सही है। एक बार देख लीजिए।\n{message}".strip(), count_steps(history))
                     history.append((name, {}, doubt))
                     break
 

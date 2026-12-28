@@ -92,7 +92,8 @@ def plain_name(item):
 def risk_of(item):
     """What clicking this could do, such as deleting something, or "" when it is harmless. localdive
     knows "Don't save" only with a straight apostrophe, and Paint writes it with a curly one."""
-    return policy.press_risk(item.name.replace("\u2019", "'"), item.role, closes_window=item.closes_window)
+    risk = policy.press_risk(item.name.replace("\u2019", "'"), item.role)
+    return "" if risk == policy._UNSAVED else risk  # the app itself asks about unsaved work, and "Don't save" is a risk
 
 
 def holds(box, place):
@@ -218,7 +219,6 @@ class Computer:
         self.draft = ""  # the box it last wrote in and all the text there, shown before sending
         self.scores = []  # Prism's probabilities, for the side panel
         self.found = []  # what was looked up in this task. Number 1 is the first
-        self.searched = False
         self.passed = []  # text that is out of sight since the last scrolling
         self.left = {}  # the text we last saw in each window, so it isn't lost in the next app
         self.last_look = ""  # what read_screen returned the last time
@@ -298,8 +298,8 @@ class Computer:
         return f"Opened {address}."
 
     def _check_address(self, address):
-        """Models make up web addresses that look right. Only use one that the user said, that was
-        found, or that was on the screen. A site's first page and its search are fine."""
+        """Models make up web addresses that look right. So one that the user didn't say, and that wasn't
+        found or on the screen, must really exist. A site's first page and its search are fine."""
         parts = urlsplit(address)
         lookup.check_public(address)  # it also says when a website doesn't exist
         if parts.path in ("", "/") or parts.query:
@@ -307,10 +307,8 @@ class Computer:
         known = f"{self.goal} {self.facts()} {self.shown}".lower()
         if (parts.netloc.removeprefix("www.") + parts.path).rstrip("/").lower() in known:
             return
-        if not self.searched:
-            raise Refused("you can't be sure that this address is right. Use search first, then open an address from the results.")
         if not lookup.exists(address):
-            raise Refused("there is no page at this address. Open one from the search results.")
+            raise Refused("there is no page at this address. Use search, then open an address from the results.")
 
     def _open_app(self, wanted):
         """Bring an app to the front, or start it. This is the same for every app."""
@@ -424,7 +422,7 @@ class Computer:
             # The next item is already there, as on a calculator, so don't wait for the screen to settle.
             hands.click(*found.center)
             return f"Clicked {found.name}."
-        if self._permit("press", f'Click "{found.name}"', name=found.name, role=found.role, closes_window=found.closes_window):
+        if self._permit("press", f'Click "{found.name}"', name=found.name, role=found.role):
             now = named(found.name, self._items())  # it may have moved while the user read the question
             if not now:
                 raise Refused(f"{found.name!r} is not on the screen any more.")
@@ -648,7 +646,6 @@ class Computer:
         return self._remember(lookup.news(), "news stories")
 
     def search(self, query):
-        self.searched = True
         return self._remember(lookup.search(query), "search results")
 
     def read_page(self, address):
@@ -746,7 +743,7 @@ class Computer:
         judged = policy.SafetyPolicy().judge(deed, window=self._front(), **about)
         if judged.forbidden:
             raise Refused(judged.reason)
-        if not judged.confirmation_required:
+        if not judged.confirmation_required or judged.reason == policy._UNSAVED:  # see risk_of
             return False
         if self.ahead:
             raise Refused("look at the screen first, and then do this as the first step.")
