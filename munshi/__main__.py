@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python -m munshi
 
-start-typing.bat runs this. To speak instead of typing, use start.bat, which runs munshi/voice.py.
+To speak instead of typing, use start.bat, which runs munshi/voice.py.
 """
 
 import sys

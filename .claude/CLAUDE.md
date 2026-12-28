@@ -54,7 +54,7 @@ The full list is under "Safety rules" in `DEVELOPMENT.md`. Never weaken these to
 ## Secrets
 
 - The Sarvam key is read from the `SARVAM_API_KEY` environment variable. Never put it in code, logs, commits or chat.
-- Don't open `.env`. `.env.example` lists the names that are needed.
+- Don't open `.env`. It holds only `SARVAM_API_KEY`.
 
 ## How to run
 
@@ -67,7 +67,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Then copy `.env.example` to a new file named exactly `.env` and put your Sarvam key in it.
+Then make a file named exactly `.env` with one line, `SARVAM_API_KEY=` and your Sarvam key. `start.bat` does all of this by itself.
 
 On a Mac you can work on Listen and on connecting the voice button (block 8b) with a pretend task. Real tasks need Windows:
 
@@ -76,7 +76,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install sounddevice==0.5.6 requests==2.34.2 python-dotenv==1.2.4
 ```
 
-Munshi from the keyboard. Judges can also double-click `start-typing.bat`. Type a request or pick an example. It takes over the mouse and keyboard, so warn your user first:
+Munshi from the keyboard. Type a request or pick an example. It takes over the mouse and keyboard, so warn your user first:
 
 ```powershell
 .venv\Scripts\python -m munshi
