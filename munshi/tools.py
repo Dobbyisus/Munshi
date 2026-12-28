@@ -23,7 +23,7 @@ from localdive.safety import policy
 from localdive.safety.killswitch import PausedError
 from PIL import ImageChops, ImageFilter
 
-from munshi import apps, lookup, question
+from munshi import apps, files, lookup, question
 from munshi.choose import find_item
 from munshi.hands import make_runtime
 from munshi.shapes import lines as read_shapes
@@ -32,6 +32,9 @@ from munshi.window import FLOWER_Y, WIDTH
 
 ONE_LINE = 54  # a box lower than this holds one line. In pixels, before the screen's zoom
 OPEN_SECONDS = 20  # how long an app may take to show its window
+PAGE_SECONDS = 8  # how long a web page may take to show something
+STAY_SECONDS = 0.8  # after this, a click that didn't change the address didn't open a page
+TOOLBAR = 150  # pixels at the top of a browser, before allowing for the zoom
 LOAD_SECONDS = 4  # how long to wait for its content after that
 SURE_AHEAD = 0.9  # how sure Prism must be about an inexact name in a plan
 NEXT_SECONDS = 1  # how long to wait for the next item of a list to appear
@@ -46,6 +49,7 @@ ADDRESS = re.compile(r"(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?$")  # a web address 
 MOST_NAME = 120  # letters to show of one item
 MOST_BOX, MOST_FOCUSED = 200, 3000  # letters to show from a text box, and from the one in use
 MOST_LEFT = 30  # lines of text to remember from each window
+MOST_NAMES = 12  # people to show before sending
 MOST_NEW, MOST_LINE = 8, 70  # new items to name after a step, and letters of each
 
 
@@ -85,9 +89,12 @@ def tidy(text):
     return re.sub(r"\r\n?", "\n", text).strip()
 
 
+ROLES = "button|link|menuitem|listitem|treeitem|checkbox|textbox|combobox|tab|radio|area"
+
+
 def plain_name(item):
     """The model sometimes copies the whole line, like "button: Save [greyed out]"."""
-    return re.sub(r"^(button|link|menuitem|listitem|textbox|tab|radio|area): |\s*\[[^\]]*\]$|\s*\(\d+ x \d+\)$", "", item.strip())
+    return re.sub(rf"^({ROLES}): |\s*\[[^\]]*\]$|\s*\(\d+ x \d+\)$", "", item.strip())
 
 
 def risk_of(item):
@@ -99,6 +106,14 @@ def risk_of(item):
 
 def holds(box, place):
     return box[0] <= place[0] < box[0] + box[2] and box[1] <= place[1] < box[1] + box[3]
+
+
+def chooses_a_file(window):
+    """Whether this is Windows' own window, such as the one that asks which file to open."""
+    try:
+        return win32gui.GetClassName(window.id) == "#32770"
+    except win32gui.error:
+        return False  # it was closed meanwhile
 
 
 def on_top(window, place):
@@ -158,6 +173,13 @@ def alike(name, items):
     words = [(re.findall(r"\w+", its), e) for its, e in names]
     # The same words, such as "Save As..." for "Save as", or the same first ones: "Papa 10:42 Photo" for "Papa".
     return [e for its, e in words if its == wanted] or [e for its, e in words if its[: len(wanted)] == wanted]
+
+
+def innermost(items):
+    """Of several items with one name, the one to click. A wide row often holds a short link with the same
+    name, and a click in the middle of the row misses the link."""
+    inside = [e for e in items if holds(items[0].box, e.center)]
+    return min(inside or items, key=lambda e: e.box[2] * e.box[3])
 
 
 def rows_of(items):
@@ -230,7 +252,10 @@ class Computer:
         self.used_a_window = False  # until then, failures don't show what is on the screen
         self.bank_answers = {}  # window: whether the user lets Munshi look at this bank page
         self.written = []  # texts Munshi wrote in this task
-        self.draft = ""  # the box it last wrote in and all the text there, shown before sending
+        self.saved = []  # files it downloaded in this task
+        self.attached = []  # names of the files it put into a chat or mail, shown before sending
+        self.draft = ("", "")  # the box it last wrote in and all the text there, shown before sending
+        self.offered = set()  # apps it was told to use instead of their website
         self.scores = []  # Prism's probabilities, for the side panel
         self.found = []  # what was looked up in this task. Number 1 is the first
         self.passed = []  # text that is out of sight since the last scrolling
@@ -257,6 +282,8 @@ class Computer:
             "news": self.news,
             "search": self.search,
             "read_page": self.read_page,
+            "download": self.download,
+            "attach": self.attach,
             "read_aloud": self.read_aloud,
             "ask_user": self.ask_user,
         }.get(name)
@@ -285,6 +312,7 @@ class Computer:
         website = ADDRESS.match(name.strip())
         if website and not named_app(name):
             address = name.strip() if website[1] else "https://" + name.strip()
+            self._prefer_app(address)
             self._check_address(address)
             result = self._open_website(address)
         else:
@@ -308,8 +336,17 @@ class Computer:
                 break
         else:
             raise Refused("I opened it, but no page came to the front.")
-        self._wait_for_content(at_least=1)  # a page often stands still for a moment while it loads
+        self._wait_for_content(at_least=1, page=True)  # a page often stands still for a moment while it loads
         return f"Opened {address}."
+
+    def _prefer_app(self, address):
+        """In an installed app the user is logged in already. On its website they often aren't. This is said
+        once, so the website can still be opened when the user wants that or the app doesn't work."""
+        host = (urlsplit(address).hostname or "").lower()
+        app = next((app for app in apps.installed_apps() if app.lower() in host.split(".")[:-1]), None)
+        if app and app not in self.offered and host.removeprefix("www.") not in self.goal.lower():
+            self.offered.add(app)
+            raise Refused(f"{app} is installed on this PC, so open the app {app!r} instead. Open the website only if the user asked for the website, or if the app doesn't work.")
 
     def _check_address(self, address):
         """Models make up web addresses that look right. So one that the user didn't say, and that wasn't
@@ -355,12 +392,33 @@ class Computer:
                 return f"{name} is open."
         raise Refused(f"I started {name}, but I can't see its window.")
 
-    def _wait_for_content(self, at_least=0):
-        """Many apps show an empty window first. Wait until what is in it stops changing."""
+    def _browser(self):
+        """What is in the boxes at the top, such as the address, and what is on the page below them."""
+        top = self._front().box[1] + TOOLBAR * zoom(self._front())
+        items = [e for e in self._items() if e.name.strip()]
+        return [e.value for e in items if e.role == "textbox" and e.box[1] < top], [(e.role, e.name) for e in items if e.box[1] >= top]
+
+    def _wait_for_page(self, before):
+        """A link or the enter key can open a new page, and that takes longer than the click. The browser
+        changes the address first, and still shows the old page for a while."""
+        start, last = time.monotonic(), None
+        while time.monotonic() < start + PAGE_SECONDS:
+            self.runtime.stop.check()
+            address, page = self._browser()
+            if page and page != before[1] and page == last:
+                return
+            if address == before[0] and page == before[1] and time.monotonic() > start + STAY_SECONDS:
+                return  # nothing is coming
+            last = page
+            time.sleep(0.25)
+
+    def _wait_for_content(self, at_least=0, page=False):
+        """Many apps show an empty window first. Wait until what is in it stops changing. For a web page,
+        the browser's own buttons don't count."""
         start = time.monotonic()
         last = None
-        while time.monotonic() < start + LOAD_SECONDS:
-            now = [(e.role, e.name) for e in self._items()]
+        while time.monotonic() < start + (PAGE_SECONDS if page else LOAD_SECONDS):
+            now = self._browser()[1] if page else [(e.role, e.name) for e in self._items()]
             if now and now == last and time.monotonic() > start + at_least:
                 return
             last = now
@@ -396,6 +454,7 @@ class Computer:
     def _click_one(self, item, exact, following=None, looked_further=False):
         """exact is for the later clicks of a list. The screen may have changed, so don't guess.
         following is the item to click after this one."""
+        role = re.match(rf"({ROLES}): ", item.strip())
         item = plain_name(item)
         end = time.monotonic() + (NEXT_SECONDS if exact else 0)
         while True:  # the click before this one may still be opening something
@@ -405,6 +464,11 @@ class Computer:
             if same_name or time.monotonic() >= end:
                 break
             time.sleep(0.15)
+        if role:  # "link: Class 6" means the link, and not the row around it
+            same_name = [e for e in same_name if e.role == role[1]] or same_name
+        # The arrow of a list, as next to "File name", can have the same name as the real button: "Open".
+        lists = [e for e in screen if e.role == "combobox"]
+        same_name = [e for e in same_name if e in lists or not any(holds(one.box, e.center) for one in lists)] or same_name
         if same_name and not any(e.enabled for e in same_name):
             raise Refused(f"{item!r} is greyed out, so it can't be clicked now.")
         # Asked for something in a menu that isn't open yet, Prism likes to pick the menu itself.
@@ -415,7 +479,7 @@ class Computer:
             raise Refused(f"{item!r} fits several items: {' | '.join(e.name[:MOST_LINE] for e in several[:MOST_NEW])}. "
                           "Use the whole name of one of them. If only the user can know which one, use ask_user.")
         # When no name fits, Prism chooses by the meaning.
-        found, probability = (known[0] if known[0].name == known[-1].name else rows_of(known)[0], 1.0) if known else find_item(item, choices, self.goal)
+        found, probability = (innermost(known) if known[0].name == known[-1].name else rows_of(known)[0], 1.0) if known else find_item(item, choices, self.goal)
         if exact and not same_name and (found is None or probability < SURE_AHEAD or risk_of(found)):
             raise Refused(f"there is no {item!r} on the screen now.")
         self.scores.append(probability)
@@ -427,6 +491,7 @@ class Computer:
                 f"I am not sure which item is {item!r}. Use the exact name of an item on the screen. "
                 "If it may be further down, use scroll."
             )
+        self._refuse_if_covered(found)  # before any question, so the user isn't asked for nothing
         self._ask_before_overwriting(found.name, screen)
         self._ask_before_calling(found.name)
         self.just_clicked = found.name
@@ -441,11 +506,16 @@ class Computer:
             if not now:
                 raise Refused(f"{found.name!r} is not on the screen any more.")
             found = min(now, key=lambda e: abs(e.center[0] - found.center[0]) + abs(e.center[1] - found.center[1]))
+            self._refuse_if_covered(found)
         if not on_top(self._front(), found.center) and not (
             self.runtime.windows.activate(self._front()) and on_top(self._front(), found.center)
         ):
             raise Refused(f"another window covers {found.name!r}.")
-        if not self._touch(lambda: hands.click(*found.center)):
+        page = self._browser() if found.role == "link" else None
+        clicked = self._touch(lambda: hands.click(*found.center))
+        if page:
+            self._wait_for_page(page)
+        if not clicked and not (page and page != self._browser()):
             if found.role in ("textbox", "combobox"):
                 return f"The cursor is in {found.name}."
             if any(e.checked or e.selected for e in same_name):
@@ -455,6 +525,12 @@ class Computer:
         if found.name.strip().lower() != item.strip().lower():
             done += f" It was the closest match for {item!r}, with probability {probability:.2f}."
         return done
+
+    def _refuse_if_covered(self, item):
+        cover = self.runtime.get_elements().covering(item)
+        if cover:
+            raise Refused(f"{cover[:MOST_LINE]!r} is on top of {item.name!r}, so a click would hit that instead. Something is open in front of it, "
+                          "such as a list or a question. Finish with that first, or close it.")
 
     def write(self, text, box="", replace=False):
         replace_text = replace is True or replace == "true"
@@ -517,7 +593,7 @@ class Computer:
             raise Refused("I tried to write it, but the text on the screen is not the same. Look before going on.")
         self.written.append(tidy(text))
         smallest = min(now, key=lambda e: e.box[2] * e.box[3])
-        self.draft = f"{found.name}\n\n{tidy(smallest.value)}"
+        self.draft = (found.name, tidy(smallest.value))
         return self._with_screen("Written, and checked word for word.")
 
     def mouse(self, shapes, area="", parts=""):
@@ -597,7 +673,8 @@ class Computer:
             )
         if not name and not self.spots_allowed[window.id]:
             raise Refused("the user does not want me to click by picture here.")
-        for seen in {name, what} - {""}:  # what Windows calls it, and what the model says it is
+        cover = self.runtime.get_elements().covering(replace(self._items()[0], name=name or what, box=(*place, 1, 1)))
+        for seen in {name, what, cover} - {""}:  # what Windows calls it, and what the model says it is
             self._permit("press", f'Click "{seen}"', name=seen)
         if not on_top(window, place):
             raise Refused("another window covers that spot.")
@@ -631,13 +708,15 @@ class Computer:
         keys = [part.strip() for part in key.split("+")] if key != "+" else [key]
         focused = next((e for e in self._items() if e.focused), None)
         self._permit("keys", f"Press {key}", keys=tuple(keys), name=focused.name if focused else "", role=focused.role if focused else "")
+        enter = key.strip().lower() in ("enter", "return")
+        page = self._browser() if enter else None
         try:
             changed = self._touch(lambda: self.runtime.get_actuator().press_keys(keys))
         except ValueError as problem:
             raise Refused(str(problem)) from problem
         done = f"Pressed {key}." + ("" if changed else " Nothing on the screen changed, so it may not have done anything.")
-        if key.strip().lower() in ("enter", "return"):
-            self._wait_for_content()  # it may open a page
+        if enter:
+            self._wait_for_page(page)
         return self._with_screen(done)
 
     def scroll(self, direction="down"):
@@ -664,6 +743,58 @@ class Computer:
 
     def read_page(self, address):
         return self._remember(lookup.read_page(address), "page")
+
+    def download(self, link):
+        """Save a file in Downloads. link is an address, or the name of a link on the screen."""
+        link = link.strip()
+        links = [e for e in self._items() if e.role == "link" and (e.value or "").startswith("http")] if self.runtime.windows.target() else []
+        known = named(plain_name(link), links)  # first, because the name of a link can look like an address: "book.pdf"
+        if not known and ADDRESS.match(link):
+            address = link if "://" in link else "https://" + link
+            self._check_address(address)
+        else:
+            found = known[0] if known else find_item(plain_name(link), links, self.goal)[0]
+            if found is None:
+                names = " | ".join(dict.fromkeys(e.name[:MOST_LINE] for e in links if lookup.FILE.search(urlsplit(e.value).path)))
+                raise Refused("there is no such link on the screen. " + (f"These lead to files: {names}. " if names else "") + "Give the exact name of a link, or the address of the file.")
+            address = found.value
+
+        def allow(name):
+            if (policy._PROGRAM.search(name) or policy._LOCAL_EXEC.search(name)) and not self._ask(f"Download {name}? It is a program."):
+                raise Refused("the user does not want this program.")
+
+        place = files.save(address, allow, self.runtime.stop.check)
+        self.saved.append(place)
+        happened = f"Downloaded {place.name} ({place.stat().st_size / 1e6:.1f} MB) from {urlsplit(address).netloc}. It is here: {place}"
+        return self._with_screen(happened) if self.used_a_window else happened
+
+    def attach(self, file):
+        """Put a file into the chat, mail or form in front, where the cursor is."""
+        found = files.find(file)
+        if len(found) != 1:
+            raise Refused(f"{f'several files fit: {chr(10).join(map(str, found[:MOST_NEW]))}' if found else 'there is no such file on this PC'}. Give the full path of the file.")
+        place, window = found[0], self._front()
+        box = next((e for e in self._items() if e.focused and e.role in ("textbox", "combobox")), None)
+        if box is None:
+            raise Refused("the cursor is in no text box. First click the message box of the right chat or mail.")
+        # A website can send a file on as soon as it is there. One from this task is harmless.
+        if place not in self.saved and not self._ask(f"Attach {place.name} in {window.title}?\n\n{place}"):
+            raise Refused("the user does not want to attach this file.")
+        hands = self.runtime.get_actuator()
+        if chooses_a_file(window):  # it wants the path
+            hands.press_keys(["ctrl", "a"])
+            hands.type_text(str(place))
+            self._touch(lambda: hands.press_keys(["enter"]))
+            if self.runtime.windows.target() == window:
+                raise Refused(f"I wrote the path of {place.name} in the window for choosing files, but it is still open.")
+        elif not self._touch(lambda: hands.paste_file(place)):
+            raise Refused(f"I pasted {place.name}, but nothing changed. This box may not take files. Look for a button to attach one.")
+        self.attached = [*dict.fromkeys([*self.attached, place.name])]
+        self.draft = (box.name, tidy(box.value))  # this chat, and not the box it searched in
+        # Only believe what is on the screen. A picture often shows no name.
+        if any(place.stem.lower() in f"{e.name} {e.value or ''}".lower() for e in self._items()):
+            return self._with_screen(f"Attached {place.name}. It is not sent yet.")
+        return self._with_screen(f"Gave {place.name} to the app, but its name is not on the screen. Check that it is really there before you send anything.")
 
     def read_aloud(self, lines, language):
         """Speak to the user. Every letter costs credits, so it never reads the same text twice."""
@@ -762,8 +893,8 @@ class Computer:
         if self.ahead:
             raise Refused("look at the screen first, and then do this as the first step.")
         question = f"{what}? {judged.reason}"
-        if judged.reason == policy._SEND and self.draft:  # show what is sent, and to whom
-            question += f"\n\n{self.draft}"
+        if judged.reason == policy._SEND:
+            question += self._what_is_sent()
         if not self._ask(question):
             raise Refused(
                 "the user said no, so nothing was done. Don't try this again. Take a way that keeps their "
@@ -771,6 +902,21 @@ class Computer:
             )
         time.sleep(0.3)  # let the question disappear
         return True
+
+    def _what_is_sent(self):
+        """To whom, and what, for the question before sending. The names come from the screen now, never from
+        the model or from an earlier step. If nobody can be seen there, it says so."""
+        items, (box, text) = self._items(), self.draft
+        ticked = [e.name for e in items if e.checked and e.role in ("checkbox", "listitem", "treeitem")]
+        if ticked:
+            names = "\n".join(f"- {name[:MOST_LINE]}" for name in ticked[:MOST_NAMES])
+            more = f"\n- and {len(ticked) - MOST_NAMES} more" if len(ticked) > MOST_NAMES else ""
+            to = f"TICKED ON THE SCREEN:\n{names}{more}\nThere may be more further down, so look at the list too."
+        elif any(e.name == box and e.role in ("textbox", "combobox") for e in items):
+            to = box
+        else:
+            to = "MUNSHI CAN'T TELL WHO GETS THIS. Look at the screen before you say yes."
+        return "".join(f"\n\n{part}" for part in (to, text, "\n".join(f"File: {name}" for name in self.attached)) if part)
 
     def _touch(self, act):
         """Use the mouse or keyboard, then wait until the screen shows something new and has settled.
@@ -806,7 +952,8 @@ class Computer:
         """What is on the screen now, to compare with later."""
         window = self.runtime.windows.target()
         try:
-            return window and (window.id, window.title, [replace(e, id=0) for e in self._items()])
+            # The name of a tab and the numbers in a title change by themselves, as in "(3) Inbox".
+            return window and (window.id, re.sub(r"\d+", "", window.title), [replace(e, id=0, name="" if e.role == "tab" else e.name) for e in self._items()])
         except Refused:
             return window and (window.id, window.title)
 

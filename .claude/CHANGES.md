@@ -4,6 +4,16 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 28 Dec 2026: Munshi can download files and send them
+
+- **What:** two new general tools. `download` saves a file from a link or an address in Downloads. `attach` pastes a file into the chat or mail in front. Munshi also waits for web pages to load, clicks the link and not the row around it, and may take 60 steps.
+- **Why:** asked by voice to get a book from a website and send it on WhatsApp, it used all 30 steps. About 10 went on half-loaded pages, 4 clicks missed the link, and it had no way to download or attach anything.
+- **Safety:** programs ask before downloading, and so does attaching a file that Munshi didn't just download. The question before Send now names the chat and the file. A test showed it could name an old search box instead.
+- **One live test went wrong:** it sent the file to the user's own chat, but had also ticked a family group. A list lay on top of the button "Send document", so every click on that button ticked the group instead.
+- **Fixed after that:** before a click, Munshi asks Windows what is really there. The question before Send lists everyone who is ticked. "Open" is no longer mixed up with the small arrow of the same name. "Attached" is only said when the file is on the screen. An installed app comes before its website.
+- **Tested:** five jobs with the real Gemma on a pretend PC, one of them a copy of that failure, and automatic checks. The fixes have not run on a real screen yet.
+- **For you:** the new file is `munshi/files.py`. The rest is in `munshi/tools.py`, `munshi/hands.py`, `munshi/eyes.py`, `munshi/lookup.py`, and `RULES` in `munshi/agent.py`.
+
 ## 28 Dec 2026: A tidier front page
 
 - **What:** `CLAUDE.md`, `TASKS.md`, `CHANGES.md` and `DEVELOPMENT.md` are now in the `.claude` folder. Only `README.md` is left on the front page. Its "Built with" section is gone.

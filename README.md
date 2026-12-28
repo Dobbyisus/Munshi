@@ -12,7 +12,7 @@ A munshi was the person you went to when something needed reading, writing or so
 
 ## What it can do
 
-**There is no fixed list of tasks, and no code written for any one task or app.** Munshi has a few general tools: open, read the screen, click, write, press a key, scroll, move the mouse, look something up, read aloud and ask you. For each request, it plans the next few steps by itself.
+**There is no fixed list of tasks, and no code written for any one task or app.** Munshi has a few general tools: open, read the screen, click, write, press a key, scroll, move the mouse, look something up, download a file, attach one to a chat or mail, read aloud and ask you. For each request, it plans the next few steps by itself.
 
 Some requests from our last full test, on a real Windows PC on 27 December 2026:
 
@@ -54,6 +54,7 @@ As of 27 December 2026.
 - **Folders inside folders.** Munshi may say that one is open when it is only selected.
 - **"This website".** It may ask for the address instead of looking at the page.
 - **Drawings** are outlines only, without colour.
+- **Sending files** is new. In our one live test, it also sent the file to a group that was ticked by mistake. We have fixed the causes, but tested the fix only on a pretend PC. Read the question before you say yes.
 
 ## Run it yourself
 
@@ -87,7 +88,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice when you speak, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 122 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 127 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks
@@ -132,6 +133,8 @@ Munshi can use every app and control on the PC. You decide on anything that is h
 
 - **Asks before it pays, deletes, installs, sends, or replaces a file or a page of your text.** It recognises these from what a button says. Closing the question means no.
 - **Shows the message and the name of the chat** before sending, and asks before calling anyone from a chat app.
+- **Asks before it downloads a program,** and before it attaches a file that it didn't just download. Before sending, it shows the file's name.
+- **Shows everyone who is ticked** before it sends to several people, and says so when it can't tell who will get something.
 - **Asks before it looks at a bank's page.**
 - **Never sends, pays or deletes on a screen it hasn't looked at.**
 - **Hides email addresses and phone numbers** in the text it reads, but it can't hide them in a picture. It never reads password boxes, and never takes a picture of a bank's page.

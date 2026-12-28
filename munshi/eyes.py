@@ -8,14 +8,20 @@ WhatsApp took 0.3 seconds instead of 16.
 localdive uses this reader too, for its own looks before and after every click.
 """
 
+import os
+import re
 import time
+from ctypes.wintypes import POINT
 from dataclasses import replace
+from urllib.parse import unquote, urlsplit
 
 import win32gui
 import win32process
 from localdive.a11y.base import clean_name, clip
 from localdive.a11y.types import Element
 from localdive.a11y.uia import UiaSource
+
+from munshi.lookup import FILE
 
 # Kinds that localdive leaves out, by Windows' own numbers.
 TEXT, DOCUMENT, ROW = 50020, 50030, 50029  # ROW is a line in a table, or a chat in WhatsApp
@@ -27,6 +33,9 @@ MOST_TEXT = 20_000  # characters
 MOST_SECONDS = 5
 CAN_SCROLL_TO = 30035
 CONTROLS = {50000, 50002, 50005, 50007, 50013, 50019, 50024}  # button, checkbox, link, list item, radio, tab, tree item
+CLICKABLE = CONTROLS | {50003, 50004, 50011, 50031}  # and drop-down list, text box, menu item, split button
+MOST_PARENTS = 15
+TAB_MEMORY = re.compile(r" - [^-]+[-–:] ?[\d.,]+\s?[KMG]B$")  # some browsers show how much memory a tab uses
 FURTHER_SECONDS, MOST_FURTHER = 0.3, 40
 
 
@@ -65,6 +74,35 @@ class QuickEyes(UiaSource):
     def bring_into_view(self, window, name):
         """Scroll to an item that is further down or up. True if there was one with this name."""
         return self._worker.submit(self._scroll_to, window, name).result()
+
+    def covering(self, item):
+        """The name of what is on top of this item, or "" when a click would really reach it."""
+        return self._worker.submit(self._on_top_of, item).result()
+
+    def _on_top_of(self, item):
+        """A list or a question inside a page covers the buttons behind it, but Windows still lists those as
+        visible. A click on one of them once ticked a person in the list in front, so ask what is there."""
+        x, y = item.center
+        try:
+            hit = node = self._automation.ElementFromPoint(POINT(x, y))
+            if hit.CurrentProcessId == os.getpid():
+                return ""  # our own flower, and clicks go through that
+            walker, top = self._automation.RawViewWalker, ""
+            for _ in range(MOST_PARENTS):
+                if not node:
+                    break
+                name = clean_name(node.CurrentName)
+                if name == item.name:
+                    return ""  # the item itself, or a part of it
+                if not top and name and node.CurrentControlType in CLICKABLE:
+                    top = name
+                node = walker.GetParentElement(node)
+            # Some apps only name the big part that the item is in.
+            if hit.FindFirst(4, self._automation.CreatePropertyConditionEx(NAME, item.name[:60], 2)):  # 2 is a part of the name
+                return ""
+            return top
+        except Exception:
+            return ""  # we can't tell, so do as before
 
     def _read(self, window, budget):
         """localdive calls this for its own looks. It needs the controls, not the plain text."""
@@ -178,7 +216,12 @@ class QuickEyes(UiaSource):
             return Element(number, role, name, whole if len(whole) > len(name) else None, box, enabled=enabled) if name else None
         if kind == DOCUMENT:
             if item.GetCachedPropertyValueEx(READ_ONLY, True) is True:
-                return None  # a web page. What is on it has items of its own
+                # A web page. What is on it has items of its own, but a PDF is one that can be downloaded.
+                address = str(self._property(item, "UIA_ValueValuePropertyId") or "")
+                path = urlsplit(address).path
+                if address.startswith("http") and FILE.search(path):
+                    return Element(number, "link", f"The file that is open here: {unquote(path).split('/')[-1]}", address, box)
+                return None
             text = _text(item)
             if text is None:
                 return None  # nothing we can check, so nothing we should write in
@@ -192,6 +235,10 @@ class QuickEyes(UiaSource):
             element = replace(element, value=_text(item) or element.value)
         if element and element.role == "textbox" and only_a_hint(element.value, name):
             element = replace(element, value="")
+        if element and element.role == "tab":
+            element = replace(element, name=TAB_MEMORY.sub("", element.name))
+        if element and element.role == "link":  # where it leads
+            element = replace(element, value=self._property(item, "UIA_ValueValuePropertyId") or None)
         if element and element.role == "button":  # some buttons stay on, such as a tool in Paint
             on = self._property(item, "UIA_ToggleToggleStatePropertyId", ignore_default=True)
             element = replace(element, checked=on == 1)
