@@ -14,7 +14,16 @@ from munshi.listen import KEY_FILE, PROBLEMS
 
 SARVAM_URL = "https://api.sarvam.ai/text-to-speech"
 MODEL = "bulbul:v4-flash"
-VOICE = "roopa_hi_narration"
+VOICES = {  # the names in the menu, and what Sarvam calls them
+    "Roopa": "roopa_hi_narration",
+    "Simran": "simran_hi_conversation",
+    "Shreya": "shreya_hi_conversational",
+    "Kabir": "kabir_hi_conversational",
+    "Rahul": "rahul_hi_conversational",
+}
+USUAL_VOICE = "Roopa"
+VOICE_FILE = KEY_FILE.with_name("voice.txt")  # remembers the choice. Git ignores it
+HELLO = "नमस्ते, मैं मुंशी हूँ।"  # what a newly chosen voice says
 PACE = 0.9  # 1 is normal. A little slower is easier to follow
 LANGUAGES = {f"{code}-IN" for code in "bn en gu hi kn ml mr od pa ta te".split()}
 USUAL_LANGUAGE = "hi-IN"
@@ -27,6 +36,19 @@ PART = 500
 
 class SpeakError(Exception):
     """Something went wrong. The message is simple enough to show the user."""
+
+
+def chosen_voice():
+    """The name of the voice that the user chose in the menu."""
+    try:
+        name = VOICE_FILE.read_text("utf-8").strip()
+    except OSError:  # nothing was chosen yet
+        return USUAL_VOICE
+    return name if name in VOICES else USUAL_VOICE
+
+
+def choose_voice(name):
+    VOICE_FILE.write_text(name, "utf-8")
 
 
 def speak(text, language=USUAL_LANGUAGE, stopped=lambda: False):
@@ -70,7 +92,7 @@ def split(text):
     return [part for part in parts if part.strip()]
 
 
-def to_sound(text, language=USUAL_LANGUAGE, voice=VOICE):
+def to_sound(text, language=USUAL_LANGUAGE):
     """Send the text to Bulbul and return its voice as WAV sound. This is what costs credits.
 
     It never tries again by itself, because the same text could then be charged twice.
@@ -88,7 +110,7 @@ def to_sound(text, language=USUAL_LANGUAGE, voice=VOICE):
                 "text": text,
                 "language_code": language if language in LANGUAGES else USUAL_LANGUAGE,
                 "model": MODEL,
-                "speaker": voice,
+                "speaker": VOICES[chosen_voice()],
                 "pace": PACE,
                 "enable_preprocessing": True,  # says numbers and dates the way people do
             },

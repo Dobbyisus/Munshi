@@ -46,7 +46,7 @@ As of 27 December 2026.
 | Write today's news in Notepad and save it in Documents | 2 | Worked once, in 28 s. Once it wrote the news but couldn't save it |
 | Write down the Windows version and the free space on C: | 2 | Right once, in 12 s. Once it wrote down the wrong space |
 
-**By voice:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat. It shows its reply and says it out loud, and can read text on the screen to you. Speaking is new, and we have tried it only a few times on Windows.
+**By voice:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat. It says its reply out loud, and can read text on the screen to you. Speaking is new, and we have tried it only a few times on Windows.
 
 **What doesn't work well yet:**
 
@@ -69,9 +69,9 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
     - "Calculator mein 1275 guna 16 karo, phir jawab Notepad mein likh do"
     - "Mujhe aaj ki news batao aur points mein likh do"
 
-    The flower shows what it heard and turns green while it works. Then it shows the result and says it. The black window lists each step, so keep it open.
+    The flower shows your own words in English letters and turns green while it works. Then it says the result, and shows only a few words about it. The black window lists each step, so keep it open.
 
-    Press **Escape twice** to stop it at any time. Drag the flower to move it, and right-click it to close Munshi.
+    Press **Escape twice** to stop it at any time. Drag the flower to move it. Right-click it to choose another voice or to exit Munshi.
 
 5. **To type instead,** double-click `start-typing.bat`. Type a request, or press a number to try an example:
 
@@ -85,7 +85,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice when you speak, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 121 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 122 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks
@@ -114,10 +114,10 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 
 | Product | Its job in Munshi |
 |---|---|
-| **Saaras** | Turns Hindi or Hinglish speech into text, and tells us the language |
+| **Saaras** | Turns Hindi or Hinglish speech into English for planning, and into the user's own words to show. It also tells us the language |
 | **Sarvam Prism** | Finds the right app and the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
 | **Sarvam 105B** | Writes the closing message to the user in their language |
-| **Bulbul** | Says the replies to spoken requests, and reads text aloud |
+| **Bulbul** | Says the replies to spoken requests, and reads text aloud, in one of five voices |
 | **Token Factory** | Runs Gemma 4, which plans the steps |
 
 **Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now our code asks Prism, which judges from the steps and the screen in about 0.1 seconds. When Prism isn't sure, Gemma takes a second look, and it also judges drawings, because Prism only reads text. In our live tests, right results scored 0.79 or more and wrong ones 0.57 or less. It isn't perfect: later, it accepted a folder that was only selected, not opened, and the free space of the whole disk instead of the C: drive.

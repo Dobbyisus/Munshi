@@ -72,7 +72,7 @@ class SarvamChecks(unittest.TestCase):
 
     def test_returns_text_and_language(self):
         heard = self.ask(answer={"transcript": " Show me ", "language_code": "hi-IN"})
-        self.assertEqual(heard, Heard("Show me", "hi-IN"))
+        self.assertEqual(heard, Heard("Show me", "hi-IN", "Show me"))
 
     def test_problems_give_a_message(self):
         cases = {
@@ -100,7 +100,7 @@ class WindowChecks(unittest.TestCase):
         self.window.show(window.READY)  # let the flower stop moving first
         time.sleep(0.1)
         self.window.root.update()
-        self.window.root.destroy()
+        self.window.close()
 
     def wait_for(self, state):
         end = time.monotonic() + 5
@@ -110,7 +110,7 @@ class WindowChecks(unittest.TestCase):
         self.assertEqual(self.window.state, state)
 
     def test_press_speak_press_shows_the_text(self):
-        answer = Heard("Show me the recipe", "hi-IN")
+        answer = Heard("Show me the recipe", "hi-IN", "Mujhe recipe dikhao")
         with patch.object(window, "to_english", return_value=answer):
             self.window.press()
             self.assertEqual(self.window.state, window.LISTENING)
@@ -119,7 +119,7 @@ class WindowChecks(unittest.TestCase):
             self.window.press()  # must be ignored while thinking
             self.assertEqual(self.window.state, window.THINKING)
             self.wait_for(window.READY)
-        self.assertEqual(self.window.message, answer.text)
+        self.assertEqual(self.window.message, "Mujhe recipe dikhao")  # never the English
         self.assertEqual(self.heard, [answer])
 
     def test_time_limit_finishes_without_a_press(self):

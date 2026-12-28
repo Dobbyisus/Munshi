@@ -4,6 +4,15 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 28 Dec 2026: A nicer flower
+
+- **What:** the flower shows the user's own words in Roman letters, never the English translation. The full reply is only spoken, and the bubble shows a label of a few words, or nothing after reading aloud. The flower always pulses, and has dancing bars while it speaks. A right-click opens a new menu: five voices, and Exit Munshi.
+- **Why:** the English confused users, and long replies filled the screen.
+- **Good to know:** if the voice fails, the whole reply is shown, so that no answer is lost. Speech now goes to Saaras twice, once for the English and once for the own words, which doubles its cost to about 1 rupee a minute. The choice of voice is kept in `voice.txt`, which Git ignores.
+- **Also fixed:** the moving flower looked like a change on the screen, so Munshi could think that a click had worked. It is now painted over before comparing.
+- **Tested:** every state and the menu on a real Windows screen, one recording made by Bulbul, and four requests with the real Gemma on a pretend PC. Not yet with a person speaking.
+- **For you:** these are your files: `window.py`, `voice.py`, `listen.py`, `speak.py`, and the new `menu.py`. Please check the menu on a Mac, where it has square corners.
+
 ## 28 Dec 2026: Munshi corrects misheard words, and gets in the way less
 
 - **What:** Gemma may now correct misheard names and web addresses, such as "netlyfy" for "netlify". It opens a page it is sure of without searching first, as long as the page exists. Closing a window or tab no longer asks. When Munshi isn't sure, it shows its answer with a warning instead of hiding it.

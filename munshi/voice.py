@@ -14,10 +14,9 @@ import threading
 import time
 from types import SimpleNamespace
 
-from munshi.window import BUBBLE, CHECK_EVERY, READY, WORKING, MunshiButton
+from munshi.window import BUBBLE, CHECK_EVERY, READY, SPEAKING, WORKING, MunshiButton, words_of
 
 USUAL_LANGUAGE = "hi-IN"  # when Sarvam can't tell which language was spoken
-SAYING = "saying"  # the task is over, and its message is being spoken
 WELCOME = """
 ==============================  MUNSHI  ==============================
 Look for the orange flower at the top right of your screen. Click it,
@@ -32,8 +31,8 @@ ask for something in Hindi or Hinglish, and click it again.
 - Your voice and the text of the windows it uses are sent to Sarvam, and
   sometimes the names of your installed apps. When it is stuck, it also
   sends a picture of the window. Close anything private first.
-- Keep this window open. You can minimise it. To close Munshi,
-  right-click the flower.
+- Keep this window open. You can minimise it. Right-click the flower to
+  choose another voice or to exit Munshi.
 - To type instead of speaking, double-click start-typing.bat.
 ======================================================================
 """
@@ -41,8 +40,8 @@ ask for something in Hindi or Hinglish, and click it again.
 
 class Voice:
     """do_task gets the request in English and the user's language.
-    It returns something with worked (True or False) and message (for the user).
-    say gets that message and the language, and returns when it has been said."""
+    It returns something with worked (True or False), message (for the user) and label (a few words).
+    say gets that message and the language, and returns when it is over: True if it was said."""
 
     def __init__(self, do_task, say=None):
         self.do_task = do_task
@@ -52,7 +51,7 @@ class Voice:
 
     def start_task(self, heard):
         # Keep showing what was heard, so the user notices if Munshi misheard.
-        self.button.show(WORKING, f"{heard.text}\n{BUBBLE[WORKING]}")
+        self.button.show(WORKING, f"{words_of(heard)}\n{BUBBLE[WORKING]}".strip())
         # Do the task in the background, so the button doesn't freeze.
         threading.Thread(target=self.work, args=(heard,), daemon=True).start()
         self.button.root.after(CHECK_EVERY, self.check_result)
@@ -62,10 +61,13 @@ class Voice:
         language = heard.language or USUAL_LANGUAGE
         try:
             result = self.do_task(heard.text, language)
-            if self.say and result.message and not getattr(result, "said", False):
-                self.results.put((SAYING, result.message))
-                self.say(result.message, language)
-            self.results.put((result.worked, result.message))
+            said = getattr(result, "said", False)
+            label = "" if said else getattr(result, "label", "")  # after reading aloud, nothing is left to show
+            if self.say and result.message and not said:
+                self.results.put((SPEAKING, label))
+                said = self.say(result.message, language)
+            # What was said needs no text, only the label. Otherwise the user has to read the message.
+            self.results.put((result.worked, label if said else result.message or ("Kaam ho gaya." if result.worked else "")))
         except Exception:  # whatever went wrong, the user must be able to try again
             logging.exception("The task crashed")
             self.results.put((False, "Kuch gadbad ho gayi. Phir se boliye."))
@@ -76,11 +78,11 @@ class Voice:
         except queue.Empty:
             self.button.root.after(CHECK_EVERY, self.check_result)
             return
-        if worked == SAYING:  # still busy, so that a click doesn't record Munshi's own voice
-            self.button.show(WORKING, message)
+        if worked == SPEAKING:  # still busy, so that a click doesn't record Munshi's own voice
+            self.button.show(SPEAKING, message)
             self.button.root.after(CHECK_EVERY, self.check_result)
         elif worked:
-            self.button.show(READY, message or "Kaam ho gaya.")
+            self.button.show(READY, message)
         else:
             self.button.show_problem(message or "Yeh kaam nahi ho paya.")
 

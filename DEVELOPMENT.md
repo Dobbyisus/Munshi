@@ -131,7 +131,8 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `start.bat` | Opens the flower, and sets Munshi up the first time |
 | `start-typing.bat`, `munshi/__main__.py` | The same setup, but for typed requests |
 | `munshi/window.py` | The floating Bolo button |
-| `munshi/listen.py` | Records the voice and turns it into English text |
+| `munshi/menu.py` | The menu on the flower: the voice, and Exit Munshi |
+| `munshi/listen.py` | Records the voice, and turns it into English text and the user's own words |
 | `munshi/speak.py` | Reads text aloud with Bulbul |
 | `munshi/agent.py` | The loop: ask for a step, run it, look at the result |
 | `munshi/tools.py` | The tools, and the safety rules around them |

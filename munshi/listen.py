@@ -1,7 +1,8 @@
-"""Listen: turns the user's voice into English text."""
+"""Listen: turns the user's voice into English text, and into their own words to show."""
 
 import io
 import os
+import threading
 import wave
 from pathlib import Path
 from typing import NamedTuple
@@ -14,6 +15,8 @@ SAMPLE_RATE = 16_000  # samples per second. Sarvam's speech model works best at 
 BYTES_PER_SAMPLE = 2  # 16-bit sound
 MAX_SECONDS = 29  # Sarvam accepts at most 30 seconds, so stop just before that
 MAX_BYTES = MAX_SECONDS * SAMPLE_RATE * BYTES_PER_SAMPLE
+
+OWN_WORDS_SECONDS = 2  # how long to wait for the user's own words after the English is there
 
 SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
 KEY_FILE = Path(__file__).parent.parent / ".env"
@@ -33,6 +36,7 @@ class ListenError(Exception):
 class Heard(NamedTuple):
     text: str  # what the user said, in English
     language: str | None  # what they spoke, such as "hi-IN", or None if Sarvam can't tell
+    said: str = ""  # their own words in Roman letters, to show. Empty if that didn't work
 
 
 class Recorder:
@@ -95,18 +99,42 @@ def make_wav(sound):
 
 
 def to_english(recording):
-    """Send a WAV recording to Sarvam and return what was said, in English."""
+    """Send a WAV recording to Sarvam and return what was said, in English and in the user's own words.
+
+    Saaras gives one of them at a time, so we ask for both at once. The task needs only the English.
+    """
     load_dotenv(KEY_FILE)
     key = os.getenv("SARVAM_API_KEY", "").strip()
     if not key:
         raise ListenError("Sarvam ki API key nahi mili. .env mein SARVAM_API_KEY likhiye.")
 
+    own_words = []
+    writing = threading.Thread(target=write_own_words, args=(recording, key, own_words), daemon=True)
+    writing.start()
+    answer = ask_saaras(recording, key, "translate")
+    text = (answer.get("transcript") or "").strip()
+    if not text:
+        raise ListenError("Kuch sunai nahi diya. Phir se boliye.")
+    writing.join(OWN_WORDS_SECONDS)
+    return Heard(text, answer.get("language_code"), "".join(own_words))
+
+
+def write_own_words(recording, key, own_words):
+    """Runs in the background. When it fails, the task goes on without it."""
+    try:
+        own_words.append((ask_saaras(recording, key, "translit").get("transcript") or "").strip())
+    except ListenError:
+        pass
+
+
+def ask_saaras(recording, key, mode):
+    """mode is "translate" for English, or "translit" for the same words in Roman letters."""
     try:
         reply = requests.post(
             SARVAM_URL,
             headers={"api-subscription-key": key},
             files={"file": ("speech.wav", recording, "audio/wav")},
-            data={"model": "saaras:v4", "mode": "translate", "language_code": "unknown"},
+            data={"model": "saaras:v4", "mode": mode, "language_code": "unknown"},
             timeout=30,
         )
     except requests.RequestException as error:
@@ -115,9 +143,4 @@ def to_english(recording):
     if reply.status_code != 200:
         problem = PROBLEMS.get(reply.status_code, "Kuch gadbad ho gayi. Phir se boliye.")
         raise ListenError(f"{problem} (code {reply.status_code})")
-
-    answer = reply.json()
-    text = (answer.get("transcript") or "").strip()
-    if not text:
-        raise ListenError("Kuch sunai nahi diya. Phir se boliye.")
-    return Heard(text, answer.get("language_code"))
+    return reply.json()

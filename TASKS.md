@@ -107,7 +107,8 @@ Show the words while the user is still talking, so it feels live. Start this onc
 
 `translate` mode gives English only. That is fine for planning, but a message or note must keep the user's own words, names, places and times.
 
-- [ ] Also get the original words from Saaras, not only the English
+- [x] Also get the original words from Saaras, not only the English. The flower shows them in Roman letters, from `translit` mode
+- [ ] Give the original words to Gemma as well, for messages and notes. For now they are only shown
 - [ ] Let the user speak for longer than 29 seconds, in parts, because some requests are long
 - [ ] Show names, dates, times and places clearly, so the user can spot a mistake
 
@@ -235,7 +236,7 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 **Owner:** agamya14. First, Munshi reads something aloud only when the user asks for it. Speaking every reply can come after that.
 
 - [x] Turn text into a voice and play it, in `munshi/speak.py`. It can stop in the middle. Four voice samples played on a Mac on 27 Dec, not on Windows yet
-- [x] Choose a voice: `roopa_hi_narration`
+- [x] Choose a voice: `roopa_hi_narration`. The user can pick one of five in the flower's menu
 - [x] Automatic checks that need no speakers or credits, in `tests/speak_checks.py`
 - [x] A tool that lets Gemma read something from the screen aloud when the user asks, `read_aloud` in `munshi/tools.py`. Tested with pretend screens only
 - [x] Long lines are read to their end. Gemma sees only the first 120 letters, so code fills in the rest from the screen

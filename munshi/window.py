@@ -1,6 +1,6 @@
 """Munshi's floating button: a marigold with a small speech bubble under it.
 
-Click it to speak, click again to finish. Drag it to move it. Right-click to close it.
+Click it to speak, click again to finish. Drag it to move it. Right-click for the menu.
 Run it from the project folder:
 
     .venv/bin/python -m munshi.window         (Mac)
@@ -18,13 +18,16 @@ from tkinter import font
 import sounddevice as sd
 
 from munshi.listen import ListenError, Recorder, to_english
+from munshi.menu import Menu
+from munshi.speak import HELLO, VOICES, SpeakError, choose_voice, chosen_voice, speak
 
-READY, LISTENING, THINKING, WORKING = "ready", "listening", "thinking", "working"
+READY, LISTENING, THINKING, WORKING, SPEAKING = "ready", "listening", "thinking", "working", "speaking"
 BUBBLE = {
     READY: "Bolo",
     LISTENING: "Sun raha hoon…",
     THINKING: "Samajh raha hoon…",
     WORKING: "Kaam kar raha hoon…",
+    SPEAKING: "",  # no bubble, the user is listening
 }
 # Flower colours in each state: outer petals, inner petals, middle.
 PETALS = {
@@ -32,7 +35,10 @@ PETALS = {
     LISTENING: ("#D32F2F", "#EF5350", "#B71C1C"),
     THINKING: ("#757575", "#9E9E9E", "#424242"),
     WORKING: ("#2E7D32", "#66BB6A", "#1B5E20"),
+    SPEAKING: ("#2E7D32", "#66BB6A", "#1B5E20"),
 }
+# How the flower pulses in each state: how much it grows, and how many seconds one pulse takes.
+PULSE = {READY: (0.06, 2.8), LISTENING: (0.1, 1.1), THINKING: (0.05, 1.6), WORKING: (0.05, 2.0), SPEAKING: (0.09, 1.3)}
 DARK, RED, WHITE = "#202124", "#C62828", "#FFFFFF"
 
 # Sizes in pixels, before allowing for the screen's zoom.
@@ -44,8 +50,14 @@ TEXT_SIZE = 17
 EDGE = 24  # gap from the edge of the screen
 
 CHECK_EVERY = 100  # milliseconds
-FRAME = 50  # milliseconds between pictures while the flower moves
+FRAME = 40  # milliseconds between pictures of the flower
+MOST_WORDS = 90  # letters of the user's own words to show
 IS_WINDOWS = sys.platform == "win32"
+
+
+def words_of(heard):
+    """What the user said, in their own words, and never the English that Munshi works with."""
+    return heard.said if len(heard.said) <= MOST_WORDS else heard.said[:MOST_WORDS].rsplit(" ", 1)[0] + "…"
 
 
 class MunshiButton:
@@ -55,6 +67,7 @@ class MunshiButton:
         self.on_heard = on_heard
         self.recorder = Recorder()
         self.answers = queue.Queue()  # how the background work hands its answer back
+        self.hellos = queue.Queue()  # the same for a new voice that says hello
         self.hide_timer = None
         self.moves = 0  # counts pictures, to make the flower move
         self.drag_from = None
@@ -76,15 +89,15 @@ class MunshiButton:
         self.canvas.bind("<ButtonPress-1>", self.mouse_down)
         self.canvas.bind("<B1-Motion>", self.mouse_drag)
         self.canvas.bind("<ButtonRelease-1>", self.mouse_up)
-        self.menu = tk.Menu(self.root, tearoff=False)
-        self.menu.add_command(label="Munshi band karo", command=self.close)
+        self.menu = None
         for right_click in ("<Button-2>", "<Button-3>"):  # Mac and Windows number it differently
-            self.canvas.bind(right_click, lambda e: self.menu.tk_popup(e.x_root, e.y_root))
+            self.canvas.bind(right_click, self.open_menu)
 
         self.show(READY)
         if IS_WINDOWS:
             self.root.update_idletasks()
             never_take_the_keyboard(int(self.root.wm_frame(), 16))
+        self.move_flower()
 
     def size(self, pixels):
         return round(pixels * self.zoom)
@@ -108,7 +121,6 @@ class MunshiButton:
         if self.hide_timer:
             self.root.after_cancel(self.hide_timer)
             self.hide_timer = None
-        was_moving = getattr(self, "state", READY) != READY
         self.state = state
         self.message = message
         self.draw_bubble(message or BUBBLE[state], colour)
@@ -118,14 +130,15 @@ class MunshiButton:
         if message and state == READY:
             seconds = 5 + len(message.split()) * 0.4  # longer text stays longer
             self.hide_timer = self.root.after(int(seconds * 1000), lambda: self.show(READY))
-        if state != READY and not was_moving:
-            self.root.after(FRAME, self.move_flower)
 
     def show_problem(self, message):
         self.show(READY, message, colour=RED)
 
     def draw_bubble(self, text, colour):
         self.canvas.delete("bubble")
+        if not text:
+            self.place(self.size(BUBBLE_TOP))
+            return
         pad, middle, top = self.size(16), self.size(WIDTH) // 2, self.size(BUBBLE_TOP)
         stop = self.size(28) if self.state == LISTENING else 0  # room for the stop sign
         words = self.canvas.create_text(
@@ -165,8 +178,8 @@ class MunshiButton:
         self.canvas.delete("flower")
         outer, inner, centre = PETALS[self.state]
         x, y, r = self.size(WIDTH) / 2, self.size(FLOWER_Y), self.size(FLOWER)
-        if self.state == LISTENING:
-            r *= 1 + 0.08 * math.sin(self.moves / 4)  # gently grow and shrink
+        growth, seconds = PULSE[self.state]
+        r *= 1 + growth * math.sin(self.moves * FRAME / 1000 * 2 * math.pi / seconds)  # gently grow and shrink
         turn = self.moves / 30 if self.state == WORKING else 0  # slowly turn round
 
         def circle(cx, cy, radius, colour):
@@ -184,6 +197,11 @@ class MunshiButton:
             for n in (-1, 0, 1):  # three dots that hop one after another
                 hop = max(0, math.sin(self.moves / 3 - n - 1)) * r * 0.12
                 circle(x + n * r * 0.24, y - hop, r * 0.08, WHITE)
+        elif self.state == SPEAKING:
+            for n in (-1.5, -0.5, 0.5, 1.5):  # four bars that dance like a voice
+                tall = r * (0.13 + 0.11 * math.sin(self.moves / 2.5 + n * 2.1))
+                self.canvas.create_line(x + n * r * 0.17, y - tall, x + n * r * 0.17, y + tall,
+                                        width=r * 0.09, fill=WHITE, capstyle="round", tags="flower")
         else:
             self.draw_microphone(x, y, r * 0.3)
 
@@ -195,11 +213,9 @@ class MunshiButton:
         self.canvas.create_line(x, y + s * 0.5, x, y + s * 0.85, width=s * 0.16, **line)
 
     def move_flower(self):
-        if self.state == READY:
-            return
         self.moves += 1
         self.draw_flower()
-        self.root.after(FRAME, self.move_flower)
+        self.next_move = self.root.after(FRAME, self.move_flower)
 
     # ---- Clicking and dragging ----
 
@@ -223,6 +239,37 @@ class MunshiButton:
             self.press()
         self.drag_from = None
 
+    # ---- The menu ----
+
+    def open_menu(self, event):
+        if self.menu:
+            self.menu.close(give_back=False)
+        self.menu = Menu(self, event.x_root, event.y_root, VOICES, chosen_voice(), self.change_voice, self.close)
+
+    def change_voice(self, name):
+        """Remember the voice, and let the user hear it when Munshi isn't busy."""
+        choose_voice(name)
+        if self.state == READY:
+            self.show(SPEAKING, name)
+            threading.Thread(target=self.say_hello, args=(name,), daemon=True).start()
+            self.root.after(CHECK_EVERY, self.check_hello)
+
+    def say_hello(self, name):
+        """Runs in the background, so it must not touch the window."""
+        try:
+            speak(HELLO)
+            self.hellos.put((name, DARK))
+        except SpeakError as problem:
+            self.hellos.put((str(problem), RED))
+
+    def check_hello(self):
+        try:
+            message, colour = self.hellos.get_nowait()
+        except queue.Empty:
+            self.root.after(CHECK_EVERY, self.check_hello)
+            return
+        self.show(READY, message, colour)
+
     # ---- Listening ----
 
     def press(self):
@@ -230,7 +277,7 @@ class MunshiButton:
             self.start_listening()
         elif self.state == LISTENING:
             self.finish_listening()
-        # While thinking or working, a press does nothing.
+        # While thinking, working or speaking, a press does nothing.
 
     def start_listening(self):
         try:
@@ -279,7 +326,7 @@ class MunshiButton:
         if isinstance(answer, ListenError):
             self.show_problem(str(answer))
             return
-        self.show(READY, answer.text)
+        self.show(READY, words_of(answer))
         if self.on_heard:
             self.on_heard(answer)
 
@@ -289,6 +336,7 @@ class MunshiButton:
                 self.recorder.stop()  # never leave the microphone on
             except sd.PortAudioError:
                 pass
+        self.root.after_cancel(self.next_move)
         self.root.destroy()
 
     def run(self):

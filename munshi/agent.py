@@ -25,6 +25,7 @@ MOST_STEPS, MOST_ANSWERS = 30, 25
 MOST_CIRCLES = 1  # after the first one, the model gets a hint and a picture
 UNSURE = 0.3  # between this and DONE, the step model takes a second look
 MOST_DOUBTS = 2  # how often Prism may send the model back to finish the job
+MOST_LABEL = 60  # letters on the flower's bubble
 MOST_THOUGHT = 400  # letters of its own thoughts that the model sees again
 SCREEN = "\nSCREEN NOW:"
 
@@ -162,9 +163,11 @@ TOOLS = [
     tool(
         "finish",
         "End the task.",
-        ["worked", "message"],
+        ["worked", "message", "label"],
         worked={"type": "boolean"},
-        message={**TEXT, "description": "Short message to the user, in their language"},
+        message={**TEXT, "description": "Short message to the user, in their language. It is read aloud to them"},
+        label={**TEXT, "description": "At most 6 words for a tiny label on the screen: what is open or done now, such as \"Downloads folder khul gaya\". "
+               "In the user's language, but always in Roman letters (a to z). Empty when the user asked to be told or read something, because then they just listen"},
     ),
 ]
 
@@ -220,6 +223,7 @@ class Result(NamedTuple):
     message: str
     steps: int
     said: bool = False  # Munshi already read something aloud, so the message needs no voice
+    label: str = ""  # a few words to show while the message is spoken
 
 
 def question(request, language, history, happened, facts="", picture=None):
@@ -346,7 +350,7 @@ def used_mouse(history):
 
 
 def finish_early(request, language, history, happened, computer, show):
-    """If Prism sees that nothing is left to do, get the closing message at once. Else None."""
+    """If Prism sees that nothing is left to do, get the closing message and its label at once. Else None."""
     done = what_was_done(history)
     if not done or not screen_of(happened) or used_mouse(history):
         return None
@@ -362,7 +366,13 @@ def finish_early(request, language, history, happened, computer, show):
         message = computer.with_sources(message)
     except Refused:
         return None
-    return None if find_doubt(request, history, happened, message, show, computer.facts()) else message
+    return None if find_doubt(request, history, happened, message, show, computer.facts()) else (message, label_of(arguments))
+
+
+def label_of(arguments):
+    """The few words to show. Better none than some in other letters, or a whole answer."""
+    label = " ".join(str(arguments.get("label") or "").split())
+    return label if label.isascii() and len(label) <= MOST_LABEL else ""
 
 
 def find_doubt(request, history, happened, message, show, facts=""):
@@ -427,16 +437,19 @@ def watch_escape(stop):
 
 
 def say(message, language, show=print):
-    """Say the closing message of a spoken request. Pressing Escape twice stops the voice."""
+    """Say the closing message of a spoken request. Pressing Escape twice stops the voice.
+    Returns False if it could not be said, so that it can be shown instead."""
     text, stop = spoken_form(message, language), KillSwitch()
     if not text:
-        return
+        return False
     escape = watch_escape(stop)
     try:
         show("   saying it")
         speak(text, language, stopped=lambda: stop.stopped)
-    except Exception as problem:  # the message is on the screen anyway
+        return True
+    except Exception as problem:  # the message is shown instead
         show(f"   the voice did not work: {problem}")
+        return False
     finally:
         escape.stop()
 
@@ -499,10 +512,10 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                             doubt = f"NOT FINISHED: {problem}"
                     if not doubt:
                         show(f"   finish, {'it worked' if arguments.get('worked') else 'it did not work'}: {message}")
-                        return Result(bool(arguments.get("worked")), message, count_steps(history), bool(computer.read_out))
+                        return Result(bool(arguments.get("worked")), message, count_steps(history), bool(computer.read_out), label_of(arguments))
                     doubts += 1
                     if doubts > MOST_DOUBTS:
-                        return Result(False, f"मुझे पक्का नहीं है कि यह सही है। एक बार देख लीजिए।\n{message}".strip(), count_steps(history))
+                        return Result(False, f"मुझे पक्का नहीं है कि यह सही है। एक बार देख लीजिए।\n{message}".strip(), count_steps(history), label="Pakka nahi hai, ek baar dekh lijiye.")
                     history.append((name, {}, doubt))
                     break
 
@@ -526,10 +539,11 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                 if failed or circle or computer.came_up or name in FINDS_OUT or count_steps(history) >= MOST_STEPS:
                     break  # the rest of the plan was made without knowing this
             if not failed and not circles and history[-1][0] not in ("finish", "note", *LOOKED_UP):
-                message = finish_early(request, language, history, happened, computer, show)
-                if message:
+                early = finish_early(request, language, history, happened, computer, show)
+                if early:
+                    message, label = early
                     show(f"   finish, nothing is left to do: {message}")
-                    return Result(True, message, count_steps(history), bool(computer.read_out))
+                    return Result(True, message, count_steps(history), bool(computer.read_out), label)
             if count_steps(history) >= MOST_STEPS:
                 break
         return Result(False, "Yeh kaam bahut lamba ho gaya, isliye main ruk gaya.", count_steps(history))
