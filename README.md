@@ -57,8 +57,6 @@ As of 27 December 2026.
 
 ## Run it yourself
 
-> **You can speak or type.** `start.bat` opens the flower, for speaking. `start-typing.bat` is for typing. Both do the setup the first time.
-
 You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads/) and a [Sarvam API key](https://indus.sarvam.ai/key-management). To speak, you also need a microphone. We tested on Windows 11 in English.
 
 1. **Download Munshi.** On this page, click **Code**, then **Download ZIP**, and extract it. Or use `git clone https://github.com/Dobbyisus/Munshi.git`.
@@ -73,7 +71,11 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
     Press **Escape twice** to stop it at any time. Drag the flower to move it. Right-click it to choose another voice or to exit Munshi.
 
-5. **To type instead,** double-click `start-typing.bat`. Type a request, or press a number to try an example:
+5. **To type instead,** open a terminal in the Munshi folder and run this. Type a request, or press a number to try an example:
+
+    ```powershell
+    .venv\Scripts\python -m munshi
+    ```
 
     | Try | You should see |
     |---|---|

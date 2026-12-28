@@ -1,6 +1,5 @@
 @echo off
 rem Double-click this file to start Munshi's flower and speak. The first time, it also sets everything up.
-rem To type instead of speaking, double-click start-typing.bat.
 chcp 65001 >nul
 cd /d "%~dp0"
 
@@ -17,7 +16,7 @@ echo ready> ".venv\munshi-ready.txt"
 
 :key
 if exist ".env" goto run
-copy ".env.example" ".env" >nul
+echo SARVAM_API_KEY=>".env"
 echo.
 echo Munshi needs a Sarvam API key. You can get one at https://indus.sarvam.ai/key-management
 echo Notepad will open. Paste your key after SARVAM_API_KEY= and save the file.
@@ -26,11 +25,7 @@ echo When you have saved it, come back here.
 pause
 
 :run
-if "%~1"=="typing" (
-    .venv\Scripts\python -m munshi
-) else (
-    .venv\Scripts\python -m munshi.voice
-)
+.venv\Scripts\python -m munshi.voice
 goto end
 
 :nopython

@@ -2,7 +2,6 @@
 .env
 .env.*
 *.env
-!.env.example
 
 # The voice that was chosen on this PC
 voice.txt

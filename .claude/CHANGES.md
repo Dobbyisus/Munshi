@@ -8,6 +8,7 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 - **What:** `CLAUDE.md`, `TASKS.md`, `CHANGES.md` and `DEVELOPMENT.md` are now in the `.claude` folder. Only `README.md` is left on the front page. Its "Built with" section is gone.
 - **Why:** reviewers saw five long files, and only one is for them.
+- **Also gone:** `start-typing.bat`, `.env.example` and `.gitattributes`. `start.bat` makes the `.env` file itself. It must keep its Windows line endings, or it can break. To type, run `python -m munshi`.
 - **For you:** pull before you edit any of these files. Claude still reads `CLAUDE.md` from there by itself.
 
 ## 28 Dec 2026: A nicer flower

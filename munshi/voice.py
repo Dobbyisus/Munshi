@@ -33,7 +33,6 @@ ask for something in Hindi or Hinglish, and click it again.
   sends a picture of the window. Close anything private first.
 - Keep this window open. You can minimise it. Right-click the flower to
   choose another voice or to exit Munshi.
-- To type instead of speaking, double-click start-typing.bat.
 ======================================================================
 """
 

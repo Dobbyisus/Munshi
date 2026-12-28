@@ -129,7 +129,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | File | What it does |
 |---|---|
 | `start.bat` | Opens the flower, and sets Munshi up the first time |
-| `start-typing.bat`, `munshi/__main__.py` | The same setup, but for typed requests |
+| `munshi/__main__.py` | Munshi for typed requests |
 | `munshi/window.py` | The floating Bolo button |
 | `munshi/menu.py` | The menu on the flower: the voice, and Exit Munshi |
 | `munshi/listen.py` | Records the voice, and turns it into English text and the user's own words |
