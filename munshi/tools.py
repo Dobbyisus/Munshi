@@ -28,6 +28,7 @@ from munshi.choose import find_item
 from munshi.hands import make_runtime
 from munshi.shapes import lines as read_shapes
 from munshi.speak import MOST_LETTERS, SpeakError, speak
+from munshi.window import FLOWER_Y, WIDTH
 
 ONE_LINE = 54  # a box lower than this holds one line. In pixels, before the screen's zoom
 OPEN_SECONDS = 20  # how long an app may take to show its window
@@ -122,6 +123,19 @@ def only_lost_things(before, now):
         return False
     old, new = ({(e.role, e.name) for e in sign[2]} for sign in (before, now))
     return len(old - new) >= 3 and not new - old
+
+
+def without_flower(shot):
+    """The picture with Munshi's own flower painted over. It always moves, and that is not a change in the app."""
+    flower = win32gui.FindWindow("TkTopLevel", "Munshi")
+    if not flower or not win32gui.IsWindowVisible(flower):
+        return shot
+    left, top, right, _ = win32gui.GetWindowRect(flower)
+    middle, reach = (left + right) / 2, FLOWER_Y * (right - left) / WIDTH
+    box = [round(edge * shot.scale) - shot.origin[n % 2] for n, edge in enumerate((middle - reach, top, middle + reach, top + 2 * reach))]
+    image = shot.image.copy()
+    image.paste("grey", tuple(box))
+    return replace(shot, image=image)
 
 
 def named_app(name):
@@ -406,7 +420,7 @@ class Computer:
             raise Refused(f"there is no {item!r} on the screen now.")
         self.scores.append(probability)
         if found is None and not looked_further and self.runtime.get_elements().bring_into_view(self._front(), item):
-            wait_until_still(self.runtime.screen.capture, timeout_s=1, box=self._front().box)
+            wait_until_still(self._capture, timeout_s=1, box=self._front().box)
             return self._click_one(item, exact, following, looked_further=True)  # it was further down
         if found is None:
             raise Refused(
@@ -518,7 +532,7 @@ class Computer:
         if not lines or any(not (0 <= x <= width and 0 <= y <= height) for line in lines for x, y in line):
             raise Refused(f"give shapes with every point inside the area, which is {width} x {height}.")
 
-        front, capture = self._front(), self.runtime.screen.capture
+        front, capture = self._front(), self._capture
         before = capture()
         hands = self.runtime.get_actuator()
         lines = [[(left + min(x, width - 1), top + min(y, height - 1)) for x, y in line] for line in lines]
@@ -763,7 +777,7 @@ class Computer:
         Returns False when nothing changed. It compares what is on the screen, not every pixel,
         because a page with a video never stands still."""
         window, before = self._front(), self._sign()
-        shot = self.runtime.screen.capture()
+        shot = self._capture()
         act()
         start = time.monotonic()
         changed, last = None, None
@@ -778,11 +792,15 @@ class Computer:
             ):
                 self.came_up = question_in(before, now)
                 return True
-            if changed is None and passed > 0.6 and difference(shot, self.runtime.screen.capture(), window.box):
+            if changed is None and passed > 0.6 and difference(shot, self._capture(), window.box):
                 return True  # only the picture is different, such as a line in a drawing
             if changed is None and passed > CHANGE_SECONDS:
                 return False
             last = now
+
+    def _capture(self):
+        """The screen, for finding out whether something changed."""
+        return without_flower(self.runtime.screen.capture())
 
     def _sign(self):
         """What is on the screen now, to compare with later."""

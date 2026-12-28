@@ -4,6 +4,9 @@
 *.env
 !.env.example
 
+# The voice that was chosen on this PC
+voice.txt
+
 # Python
 __pycache__/
 *.py[cod]

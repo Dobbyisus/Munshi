@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 from munshi import voice, window
 from munshi.listen import Heard
 from munshi.voice import Voice
-from munshi.window import LISTENING, READY, RED, WORKING
+from munshi.window import LISTENING, READY, RED, SPEAKING, WORKING
 
 
 class VoiceChecks(unittest.TestCase):
@@ -41,7 +41,7 @@ class VoiceChecks(unittest.TestCase):
         self.finish.set()
         self.button.show(READY)  # let the flower stop moving first
         self.keep_going(0.15)
-        self.button.root.destroy()
+        self.button.close()
 
     def keep_going(self, seconds):
         end = time.monotonic() + seconds
@@ -57,31 +57,40 @@ class VoiceChecks(unittest.TestCase):
 
     def speak(self, text="Open Calculator", language="hi-IN"):
         """Click, speak, click, and wait until the task has started."""
-        with patch.object(window, "to_english", return_value=Heard(text, language)):
+        with patch.object(window, "to_english", return_value=Heard(text, language, "Calculator kholo")):
             self.button.press()
             self.button.press()
             self.wait_for(WORKING)
 
     def test_a_spoken_request_gets_done(self):
         self.speak()
-        self.assertIn("Open Calculator", self.button.message)
+        self.assertIn("Calculator kholo", self.button.message)
+        self.assertNotIn("Open Calculator", self.button.message)
         self.finish.set()
         self.wait_for(READY)
         self.assertEqual(self.asked, [("Open Calculator", "hi-IN")])
         self.assertEqual(self.button.message, "Ho gaya.")
 
-    def test_the_answer_is_shown_and_said_before_it_listens_again(self):
+    def test_the_answer_is_said_and_only_its_label_is_shown(self):
+        self.result = SimpleNamespace(worked=True, message="Ho gaya.", label="Calculator khul gaya")
         talking, quiet = threading.Event(), threading.Event()
         self.voice.say = Mock(side_effect=lambda *what: talking.set() or quiet.wait(5))
         self.speak()
         self.finish.set()
-        while not talking.is_set() or self.button.message != "Ho gaya.":
+        while not talking.is_set() or self.button.message != "Calculator khul gaya":
             self.keep_going(0.02)
         self.button.press()  # it must not record its own voice
-        self.assertEqual(self.button.state, WORKING)
+        self.assertEqual(self.button.state, SPEAKING)
         quiet.set()
         self.wait_for(READY)
         self.voice.say.assert_called_once_with("Ho gaya.", "hi-IN")
+        self.assertEqual(self.button.message, "Calculator khul gaya")
+
+    def test_an_answer_that_could_not_be_said_is_shown(self):
+        self.voice.say = Mock(return_value=False)
+        self.speak()
+        self.finish.set()
+        self.wait_for(READY)
         self.assertEqual(self.button.message, "Ho gaya.")
 
     def test_what_was_read_aloud_already_is_not_said_again(self):
