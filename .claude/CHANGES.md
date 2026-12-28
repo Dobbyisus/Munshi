@@ -4,6 +4,12 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 28 Dec 2026: A tidier front page
+
+- **What:** `CLAUDE.md`, `TASKS.md`, `CHANGES.md` and `DEVELOPMENT.md` are now in the `.claude` folder. Only `README.md` is left on the front page. Its "Built with" section is gone.
+- **Why:** reviewers saw five long files, and only one is for them.
+- **For you:** pull before you edit any of these files. Claude still reads `CLAUDE.md` from there by itself.
+
 ## 28 Dec 2026: A nicer flower
 
 - **What:** the flower shows the user's own words in Roman letters, never the English translation. The full reply is only spoken, and the bubble shows a label of a few words, or nothing after reading aloud. The flower always pulses, and has dancing bars while it speaks. A right-click opens a new menu: five voices, and Exit Munshi.

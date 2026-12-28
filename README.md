@@ -138,10 +138,4 @@ Munshi can use every app and control on the PC. You decide on anything that is h
 
 ## More about the project
 
-- [DEVELOPMENT.md](DEVELOPMENT.md): how Munshi is designed, and why
-- [TASKS.md](TASKS.md): what is done and what is next
-- [CHANGES.md](CHANGES.md): what changed, and why
-
-## Built with
-
-[localdive](https://github.com/EschatiaLabs/localdive) (Apache-2.0) reads the screen and controls the mouse and keyboard. We wrote the loop, the safety limits around it and our own way of writing text. Finding apps through Windows' own list is an idea from [ZeroDive](https://github.com/ZeroTheGOAT/zero-dive) (MIT). Planning several steps at once and noticing loops are ideas from [Benson](https://github.com/kenveroworks/benson) (MIT), remembering its own conclusions from step to step is one from [browser-use](https://github.com/browser-use/browser-use) (MIT), and opening apps without a model is one from [Skydrift](https://github.com/Heman10x-NGU/skydrift-openskydive) (MIT). We also use [Trafilatura](https://github.com/adbar/trafilatura), [feedparser](https://github.com/kurtmckee/feedparser) and [ddgs](https://github.com/deedy5/ddgs) to look things up.
+[How Munshi is designed, and why](.claude/DEVELOPMENT.md)
