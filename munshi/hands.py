@@ -6,6 +6,7 @@ line right, including Hindi.
 """
 
 import ctypes
+import struct
 import time
 
 import win32clipboard
@@ -96,6 +97,23 @@ class PastingHands(PynputActuator):
             if before is not None:
                 write_clipboard(before)
 
+
+    def paste_file(self, path):
+        """Copy a file as Explorer does, and paste it. Chats and mail then attach it."""
+        before = read_clipboard()
+        _open_clipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            start = struct.pack("Iiiii", 20, 0, 0, 0, 1)  # the list of files begins after 20 bytes, in Windows' own letters
+            win32clipboard.SetClipboardData(win32con.CF_HDROP, start + f"{path}\0\0".encode("utf-16-le"))
+        finally:
+            win32clipboard.CloseClipboard()
+        try:
+            self.press_keys(["ctrl", "v"])
+            time.sleep(1)  # the app needs a moment to fetch the file
+        finally:
+            if before is not None:
+                write_clipboard(before)
 
     def trace(self, points):
         """Hold the mouse button down and move through the points, as when drawing a line."""

@@ -11,11 +11,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import feedparser
 import requests
 import trafilatura
+from lxml import html as pages
 from ddgs import DDGS
 
 SOURCES = Path(__file__).with_name("news_sources.txt")
@@ -24,6 +25,8 @@ STORIES = 12  # newest stories to take from each source
 ENGINES = ("yahoo", "bing", "yandex", "auto")
 MOST_LETTERS = 6000  # of one web page
 MOST_BYTES = 3_000_000
+FILE = re.compile(r"\.(pdf|docx?|xlsx?|pptx?|zip|csv|txt|epub|mp3|mp4|jpe?g|png)$", re.I)  # a link to one of these is a file
+MOST_FILES = 30  # to list from one page
 
 
 class LookupFailed(Exception):
@@ -108,11 +111,23 @@ def read_page(address):
     """The main text of one web page, without menus and adverts."""
     if "://" not in address:
         address = "https://" + address
-    text = trafilatura.extract(download(address)) or ""
+    page = download(address)
+    text = (trafilatura.extract(page) or "")[:MOST_LETTERS] + files_on(page, address)
     if len(text) < 100:
         # Many modern pages only build their text inside a browser. The page itself is fine.
         raise LookupFailed("this page shows its text only in a browser. Use open with the same address, and read it on the screen.")
-    return [Found(urlsplit(address).netloc.removeprefix("www."), text[:MOST_LETTERS], address)]
+    return [Found(urlsplit(address).netloc.removeprefix("www."), text, address)]
+
+
+def files_on(page, address):
+    """The files that a page links to, such as PDFs, with their addresses. The text alone leaves them out."""
+    try:
+        links = pages.fromstring(page).iterlinks()
+        found = {urljoin(address, link): clean(item.text_content()) for item, kind, link, _ in links if kind == "href" and FILE.search(urlsplit(link).path)}
+    except (ValueError, pages.etree.ParserError):  # an empty or a broken page
+        return ""
+    lines = [f"- {name[:80] or 'no name'} ({link})" for link, name in list(found.items())[:MOST_FILES]]
+    return "\nFILES ON THIS PAGE:\n" + "\n".join(lines) if lines else ""
 
 
 def exists(address):

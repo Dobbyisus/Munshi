@@ -54,7 +54,7 @@ Reply            show the result on screen
 
 **One model, one question a step.** When the screen has a big empty area, such as the canvas in Paint, Gemma gets a picture of it in the same question. It can answer with the `mouse` tool, which follows SVG shapes: to draw, drag, sign or click a spot, in any app. Don't add a model or an extra call for one kind of task. Prism only reads text, so Gemma itself judges a drawing, and code tells it how much of the movement really left a mark.
 
-**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, move the mouse, look things up, read aloud and ask. Gemma 4 chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
+**One general loop.** Munshi has a few tools: open, read the screen, click, write, press a key, move the mouse, look things up, download, attach, read aloud and ask. Gemma 4 chooses one at a time and sees the result before choosing the next. No task has its own code. What Munshi needs to know about an app goes in short plain-text notes.
 
 **Full access, with one question.** Munshi may use every app, window and key. Code checks every action before it runs, whatever the model asks for, and shows a Yes or No question before anything hard to undo. New text goes after the user's own text, unless they asked to replace it.
 
@@ -80,7 +80,7 @@ Gemma answers with every step it can already foresee. For "write a shopping note
 - The rest of the plan is dropped when a step fails, when it finds something out (reading, searching, scrolling, asking), or when a question comes up.
 - A planned step can't send, pay or delete, and can't add to the user's own text. Gemma has to see that screen first.
 - "Open Calculator" needs no model at all, when an app has exactly that name
-- At most 30 steps. A circle of 1 to 4 steps gets a hint and a picture of the window. The second one ends the task
+- At most 60 steps. A circle of 1 to 4 steps gets a hint and a picture of the window. The second one ends the task
 - The picture also comes after two failures in a row, or when an app lists fewer than 8 items. It is part of the same question
 - Gemma sees its own earlier thoughts again, and code adds to every step what it brought on the screen. Without both, it understood that a click was wrong, forgot it, and clicked there again
 - A name has to fit one item. If it fits two people, Munshi doesn't click, and gets both names back
@@ -140,6 +140,7 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `munshi/apps.py` | Finds and opens any installed app |
 | `munshi/choose.py` | What Prism decides |
 | `munshi/lookup.py` | News, web search and web pages |
+| `munshi/files.py` | Saves a file from the web, and finds one on this PC |
 | `munshi/eyes.py`, `munshi/hands.py` | Reading the screen, writing text and moving the mouse |
 | `munshi/shapes.py` | Turns SVG shapes into points for the mouse |
 | `munshi/question.py` | The window that asks the user something, with choices |

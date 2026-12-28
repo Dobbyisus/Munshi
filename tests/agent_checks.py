@@ -8,6 +8,7 @@ import itertools
 import json
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from localdive.a11y.types import Element
@@ -33,6 +34,7 @@ class SafetyChecks(unittest.TestCase):
         self.runtime = self.computer.runtime = Mock()
         self.hands = self.runtime.get_actuator()
         self.runtime.get_elements().further.return_value = []
+        self.runtime.get_elements().covering.return_value = ""
         changes = patch.object(tools.Computer, "_touch", lambda computer, act: act() or True)
         changes.start()
         self.addCleanup(changes.stop)
@@ -88,7 +90,7 @@ class SafetyChecks(unittest.TestCase):
         filled = item("textbox", "Type a message to Papa", "Kal milte hain", focused=True)
         self.look(Window(2, "WhatsApp", "WhatsApp", 7), bubble, filled)
         self.assertIn("Written", self.computer.use("write", {"text": "Kal milte hain"}))
-        self.assertEqual(self.computer.draft, "Type a message to Papa\n\nKal milte hain")
+        self.assertEqual(self.computer.draft, ("Type a message to Papa", "Kal milte hain"))
 
     def test_sending_shows_the_message_and_the_chat(self):
         box = item("textbox", "Type a message to Papa", "Kal milte hain", focused=True)
@@ -98,6 +100,51 @@ class SafetyChecks(unittest.TestCase):
         self.computer.use("click", {"items": "Send"})
         for shown in ("Kal milte hain", "Papa"):
             self.assertIn(shown, self.ask.call_args[0][0])
+
+    def test_sending_a_file_shows_its_name_and_the_chat(self):
+        self.computer.draft = ("Search", "Rahul")  # what it wrote before, to find the chat
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("textbox", "Type a message to Papa", "", focused=True), item("button", "Send"))
+        with patch.object(tools.files, "find", return_value=[Path("C:/Users/x/Documents/salary.pdf")]):
+            self.computer.use("attach", {"file": "salary.pdf"})
+        self.assertIn("salary.pdf", self.ask.call_args[0][0])  # a file that Munshi didn't just download asks first
+        self.computer.use("click", {"items": "Send"})
+        shown = self.ask.call_args[0][0]
+        self.assertIn("Type a message to Papa", shown)
+        self.assertIn("salary.pdf", shown)
+        self.assertNotIn("Rahul", shown)
+
+    def test_sending_shows_everyone_who_is_ticked_or_says_that_it_cannot_tell(self):
+        """A file once went to a group as well, because the question named only a text box."""
+        group, me = item("checkbox", "Family group", checked=True), item("checkbox", "Asha (You)", checked=True)
+        self.look(Window(2, "WhatsApp", "Brave", 7), group, me, item("checkbox", "Ravi"), item("button", "Send"))
+        self.computer.use("click", {"items": "Send"})
+        shown = self.ask.call_args[0][0]
+        self.assertIn("Family group", shown)
+        self.assertIn("Asha (You)", shown)
+        self.assertNotIn("Ravi", shown)
+        self.look(Window(2, "WhatsApp", "Brave", 7), item("button", "Send"))
+        self.computer.use("click", {"items": "Send"})
+        self.assertIn("CAN'T TELL", self.ask.call_args[0][0])
+
+    def test_never_clicks_a_button_that_something_covers(self):
+        self.look(Window(2, "WhatsApp", "Brave", 7), item("button", "Send document"))
+        self.runtime.get_elements().covering.return_value = "Family group"
+        self.assertIn("'Family group' is on top", self.computer.use("click", {"items": "Send document"}))
+        self.hands.click.assert_not_called()
+        self.ask.assert_not_called()
+
+    def test_a_program_is_downloaded_only_if_the_user_agrees(self):
+        self.ask.return_value = False
+        with patch.object(tools.files, "save", side_effect=lambda address, allow, check: allow("setup.exe")), patch.object(tools.lookup, "check_public"):
+            self.assertIn("does not want", self.computer.use("download", {"link": "https://example.com"}))
+        self.ask.assert_called_once()
+
+    def test_clicks_the_link_and_not_the_wide_row_around_it(self):
+        row, link = item("listitem", "Class 6", box=(0, 0, 1000, 40)), item("link", "Class 6", box=(10, 10, 60, 20))
+        self.look(Window(1, "Books", "Brave", 7), row, link)
+        for name in ("Class 6", "link: Class 6"):
+            self.computer.use("click", {"items": name})
+            self.assertEqual(self.hands.click.call_args[0], link.center)
 
     def test_a_risky_click_asks_even_when_localdive_sees_another_button(self):
         self.ask.return_value = False

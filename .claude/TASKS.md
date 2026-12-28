@@ -255,7 +255,9 @@ Planned for 28 Dec, once the basic loop works. Block 7 must work fully without i
 
 Gemma 4 picks a tool, code checks that it is safe, the tool runs, and Gemma sees the result. Repeat until it is finished. In `munshi/agent.py`.
 
-- [x] At most 30 steps
+- [x] At most 60 steps. 30 was too few for a job across several apps
+- [x] After a click on a link or the enter key, wait until the new page is there
+- [x] When a row and the link in it have the same name, click the link
 - [x] Plan several steps in one answer. Gemma ignores a request for several tool calls, but fills a list of steps
 - [x] Notice circles of 1 to 4 steps, give a hint and a picture, then stop. YouTube once went play, pause, play for 89 seconds
 - [x] Wait while the user moves the mouse
@@ -379,8 +381,10 @@ Munshi must work without any code written for one task.
 - [x] A file name with an ending, such as `news.txt`, was taken for a website, so Munshi couldn't save. Fixed in `write` in `munshi/tools.py`, and tested with pretend screens only
 - [ ] Munshi wrote down the free space of the whole disk (457 GB) instead of the C: drive (66 GB), and Prism agreed with 0.90. The About page in Settings shows only the whole disk
 - [x] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. After the fix, it worked live
+- [x] Try `download` and `attach` live. On 28 Dec it downloaded a chapter and sent it, in 57 steps, but also ticked a family group by mistake. The causes are fixed, and the same job took 15 steps on a pretend PC
+- [ ] Try that again live, to the user's own chat only. Check that `covering` in `munshi/eyes.py` really finds a list on top of a button. If Windows can't tell, Munshi clicks as before
 - [ ] Try Spotify and Escape with the new code
-- [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. And "on this website", where it asks for the address instead of looking at the screen
+- [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. "On this website" worked on 28 Dec on a pretend PC, after a new rule
 - [ ] Fix what several tasks share, not one task at a time
 - [ ] When Munshi can't do something, it says so simply and stops
 
@@ -445,6 +449,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 28 Dec 2026 | The question before sending gets its names from the screen at that moment: everyone who is ticked, or the message box. If there is neither, it says that it can't tell | It once named an old text box, while a group was ticked |
+| 28 Dec 2026 | An installed app comes before its website, unless the user asks for the website | The user is logged in there already |
 | 28 Dec 2026 | Fewer guardrails: no search needed before opening a page that exists, no question before closing a window or tab, and an unsure answer is shown with a warning. Paying, deleting, installing, sending, replacing, passwords and bank pages are as before | They cost steps and clicks without protecting anything. Apps ask about unsaved work themselves, and "Don't save" still asks |
 | 26 Dec 2026 | The text in boxes goes to Sarvam, also the user's own, and so does a picture of the window when Munshi is stuck | Without it, Munshi couldn't read a value, work on a text the user wrote, or see why it was stuck |
 | 26 Dec 2026 | Keep Gemma for the steps. Four other models failed most of the same tricky moments | Better instructions took Gemma from 76% to 94% on them. GLM-5.3 Flash reached 98%, but was no better in live tasks |
