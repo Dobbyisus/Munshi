@@ -1,6 +1,6 @@
 # Instructions for Claude
 
-This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two people work on this repo, each with their own Claude. You can't see the other person's chats, so anything both sides need to know goes in these files.
+This project is Munshi, a Hindi and Hinglish voice assistant for Windows. Two people work on this repo, each with their own Claude. You can't see the other person's chats, so anything both sides need to know goes in these files. All of them except `README.md` are in the `.claude` folder.
 
 - Design, and why it is that way: @DEVELOPMENT.md
 - `README.md` is for reviewers. Keep developer notes out of it, and claim only what works.
@@ -13,7 +13,7 @@ When your user sends their first message, first catch them up. Do this once per 
 
 1. Run `git fetch`, then `git status -sb`. If their branch is behind, tell them. Pull only if they say yes.
 2. Find their last commit: `git log --all -1 --format="%h %ad %s" --author="$(git config user.email)"`
-3. In `CHANGES.md`, find the entries after that commit. On GitHub's newest version: `git show origin/main:CHANGES.md`
+3. In `CHANGES.md`, find the entries after that commit. On GitHub's newest version: `git show origin/main:.claude/CHANGES.md`
 4. Tell them in a few plain sentences what changed since they last worked, why, and what it means for their part. Then do what they asked.
 
 If nothing changed, say so in one line. If they have no commits yet, give them the whole story briefly.
