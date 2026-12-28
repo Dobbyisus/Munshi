@@ -258,7 +258,8 @@ Gemma 4 picks a tool, code checks that it is safe, the tool runs, and Gemma sees
 - [x] Plan several steps in one answer. Gemma ignores a request for several tool calls, but fills a list of steps
 - [x] Notice circles of 1 to 4 steps, give a hint and a picture, then stop. YouTube once went play, pause, play for 89 seconds
 - [x] Wait while the user moves the mouse
-- [x] Never use a web address that Gemma made up. It has to come from the user, a search or the screen
+- [x] Never open a made-up web address. A page that the user didn't say, and that wasn't found or on the screen, must really exist
+- [x] Correct misheard names and web addresses, such as "netlyfy" for "netlify". A slip that looks like a real address, such as "netify.app", still gets through
 - [x] Stop as soon as the task is done. 105B often thought for many seconds about whether it was finished, then answered nothing. Prism checks after every step in about 0.1 seconds. Finished tasks scored 0.71 or more, unfinished ones 0.07 or less
 - [x] Click several items in one go when the model already knows them, such as a whole sum. After the first, only exact names count
 - [x] Show the screen after a failed step too. Without it, the model thought nothing was open and started again
@@ -443,6 +444,7 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 28 Dec 2026 | Fewer guardrails: no search needed before opening a page that exists, no question before closing a window or tab, and an unsure answer is shown with a warning. Paying, deleting, installing, sending, replacing, passwords and bank pages are as before | They cost steps and clicks without protecting anything. Apps ask about unsaved work themselves, and "Don't save" still asks |
 | 26 Dec 2026 | The text in boxes goes to Sarvam, also the user's own, and so does a picture of the window when Munshi is stuck | Without it, Munshi couldn't read a value, work on a text the user wrote, or see why it was stuck |
 | 26 Dec 2026 | Keep Gemma for the steps. Four other models failed most of the same tricky moments | Better instructions took Gemma from 76% to 94% on them. GLM-5.3 Flash reached 98%, but was no better in live tasks |
 | 26 Dec 2026 | No extra model or extra call for one kind of task. Gemma draws with a general mouse tool, in the question it gets anyway | Another model drew better, but a chain of models for drawing alone would be slower, harder to explain and no use to other tasks |

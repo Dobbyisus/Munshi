@@ -4,6 +4,15 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 28 Dec 2026: Munshi corrects misheard words, and gets in the way less
+
+- **What:** Gemma may now correct misheard names and web addresses, such as "netlyfy" for "netlify". It opens a page it is sure of without searching first, as long as the page exists. Closing a window or tab no longer asks. When Munshi isn't sure, it shows its answer with a warning instead of hiding it.
+- **Why:** Munshi trusted every address exactly as it was heard, and a misheard one led to a stranger's site.
+- **Same as before:** it asks before paying, deleting, installing, sending or replacing, and "Don't save" still asks.
+- **Good to know:** a slip that looks like a real address, such as "netify.app", isn't corrected. So don't say web addresses aloud in the demo.
+- **Tested:** the new address rule with the real Gemma on a pretend PC, 30 of 36 right, and none of the correct addresses changed. The rest only with automatic checks, not live.
+- **For you:** `RULES` in `munshi/agent.py`, and `risk_of`, `_permit` and `_check_address` in `munshi/tools.py`. The decision is in `TASKS.md`.
+
 ## 27 Dec 2026: start.bat opens the flower
 
 - **What:** double-clicking `start.bat` now sets Munshi up and opens the flower. To type instead, double-click the new `start-typing.bat`. The README has the new steps.
