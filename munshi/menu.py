@@ -5,14 +5,16 @@ import tkinter as tk
 
 INK, GREY, LINE, WHITE = "#202124", "#80868B", "#ECEDEF", "#FFFFFF"
 ORANGE, LIGHT = "#E65100", "#FFF3E0"  # the flower's own colours
-WIDTH = 200  # pixels, before allowing for the screen's zoom
+WIDTH = 235  # pixels, before allowing for the screen's zoom
 
 
 class Menu:
-    """voices are the names to choose from. choose is called with the new one, and leave closes Munshi."""
+    """voices are the names to choose from. choose is called with the new one, and leave closes Munshi.
+    hears is whether Munshi listens for its name, or None when it can't."""
 
-    def __init__(self, button, x, y, voices, voice, choose, leave):
+    def __init__(self, button, x, y, voices, voice, choose, leave, hears=None, change_hearing=None):
         self.size, self.voices, self.voice, self.choose, self.leave = button.size, voices, voice, choose, leave
+        self.hears, self.change_hearing = hears, change_hearing
         self.family = button.font[0]
         self.x, self.y = x, y
         self.window = tk.Toplevel(button.root, bg=WHITE)
@@ -44,6 +46,8 @@ class Menu:
     def show_start(self):
         page = self.new_page()
         self.row(page, "Voice", f"{self.voice}  ›", self.show_voices)
+        if self.hears is not None:
+            self.row(page, "Listen for “Munshi”", "On" if self.hears else "Off", self.switch_hearing)
         self.line(page)
         self.row(page, "Exit Munshi", "", self.exit)
         self.place()
@@ -59,6 +63,10 @@ class Menu:
     def pick(self, name):
         self.close()
         self.choose(name)
+
+    def switch_hearing(self):
+        self.close()
+        self.change_hearing(not self.hears)
 
     def exit(self):
         self.close()

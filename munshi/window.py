@@ -29,6 +29,7 @@ BUBBLE = {
     WORKING: "Kaam kar raha hoon…",
     SPEAKING: "",  # no bubble, the user is listening
 }
+CALL_ME = "“Munshi” boliye"  # when it listens for its name
 # Flower colours in each state: outer petals, inner petals, middle.
 PETALS = {
     READY: ("#F57C00", "#FF9800", "#E65100"),
@@ -68,6 +69,8 @@ class MunshiButton:
         self.recorder = Recorder()
         self.answers = queue.Queue()  # how the background work hands its answer back
         self.hellos = queue.Queue()  # the same for a new voice that says hello
+        self.hears = self.change_hearing = None  # whether it listens for its name, and how to change that
+        self.finish_hands_free = None  # while it listens without a click, this ends it
         self.hide_timer = None
         self.moves = 0  # counts pictures, to make the flower move
         self.drag_from = None
@@ -123,7 +126,7 @@ class MunshiButton:
             self.hide_timer = None
         self.state = state
         self.message = message
-        self.draw_bubble(message or BUBBLE[state], colour)
+        self.draw_bubble(message or (CALL_ME if state == READY and self.hears else BUBBLE[state]), colour)
         self.draw_flower()
         if IS_WINDOWS:  # while Munshi works, its own clicks must reach the app under the flower
             let_clicks_through(int(self.root.wm_frame(), 16), state == WORKING)
@@ -215,7 +218,7 @@ class MunshiButton:
     def move_flower(self):
         self.moves += 1
         self.draw_flower()
-        self.next_move = self.root.after(FRAME, self.move_flower)
+        self.root.after(FRAME, self.move_flower)
 
     # ---- Clicking and dragging ----
 
@@ -244,7 +247,7 @@ class MunshiButton:
     def open_menu(self, event):
         if self.menu:
             self.menu.close(give_back=False)
-        self.menu = Menu(self, event.x_root, event.y_root, VOICES, chosen_voice(), self.change_voice, self.close)
+        self.menu = Menu(self, event.x_root, event.y_root, VOICES, chosen_voice(), self.change_voice, self.close, self.hears, self.change_hearing)
 
     def change_voice(self, name):
         """Remember the voice, and let the user hear it when Munshi isn't busy."""
@@ -275,6 +278,8 @@ class MunshiButton:
     def press(self):
         if self.state == READY:
             self.start_listening()
+        elif self.state == LISTENING and self.finish_hands_free:
+            self.finish_hands_free()
         elif self.state == LISTENING:
             self.finish_listening()
         # While thinking, working or speaking, a press does nothing.
@@ -331,12 +336,13 @@ class MunshiButton:
             self.on_heard(answer)
 
     def close(self):
-        if self.state == LISTENING:
+        if self.state == LISTENING and not self.finish_hands_free:
             try:
                 self.recorder.stop()  # never leave the microphone on
             except sd.PortAudioError:
                 pass
-        self.root.after_cancel(self.next_move)
+        for waiting in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+            self.root.after_cancel(waiting)
         self.root.destroy()
 
     def run(self):

@@ -383,6 +383,8 @@ Munshi must work without any code written for one task.
 - [x] Try WhatsApp by voice again. A message to the user themselves failed twice on 26 Dec. After the fix, it worked live
 - [x] Try `download` and `attach` live. On 28 Dec it downloaded a chapter and sent it, in 57 steps, but also ticked a family group by mistake. The causes are fixed, and the same job took 15 steps on a pretend PC
 - [ ] Try that again live, to the user's own chat only. Check that `covering` in `munshi/eyes.py` really finds a list on top of a button. If Windows can't tell, Munshi clicks as before
+- [x] Call "Munshi" with a real voice, also while it reads aloud through the speakers. Worked on 29 Dec, one person
+- [ ] Try it with music or a TV on, and with other voices
 - [ ] Try Spotify and Escape with the new code
 - [ ] Two things that still fail in pretend apps: opening a folder inside another one, because a click only chooses it and Munshi says that it is open. "On this website" worked on 28 Dec on a pretend PC, after a new rule
 - [ ] Fix what several tasks share, not one task at a time
@@ -449,6 +451,8 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 29 Dec 2026 | Saaras checks for the name "Munshi", and it is off until the user turns it on | A wake-word model on the PC heard 4 of 28 calls, Saaras 28 of 28. But it sends speech without a click, so the user decides |
+| 29 Dec 2026 | While Munshi works, only speech with its name changes the task | Music, a TV, other people and its own voice must not steer it |
 | 28 Dec 2026 | The question before sending gets its names from the screen at that moment: everyone who is ticked, or the message box. If there is neither, it says that it can't tell | It once named an old text box, while a group was ticked |
 | 28 Dec 2026 | An installed app comes before its website, unless the user asks for the website | The user is logged in there already |
 | 28 Dec 2026 | Fewer guardrails: no search needed before opening a page that exists, no question before closing a window or tab, and an unsure answer is shown with a warning. Paying, deleting, installing, sending, replacing, passwords and bank pages are as before | They cost steps and clicks without protecting anything. Apps ask about unsaved work themselves, and "Don't save" still asks |

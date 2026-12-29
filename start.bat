@@ -3,7 +3,9 @@ rem Double-click this file to start Munshi's flower and speak. The first time, i
 chcp 65001 >nul
 cd /d "%~dp0"
 
-if exist ".venv\munshi-ready.txt" goto key
+rem munshi-ready.txt is a copy of the list that was installed, so a newer Munshi installs what is missing.
+fc /b requirements.txt ".venv\munshi-ready.txt" >nul 2>nul
+if not errorlevel 1 goto key
 
 echo Setting up Munshi. This takes a few minutes, and only happens once.
 python -c "import sys; sys.exit(sys.version_info < (3, 11))" 2>nul
@@ -12,7 +14,7 @@ python -m venv .venv
 if errorlevel 1 goto failed
 .venv\Scripts\python -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto failed
-echo ready> ".venv\munshi-ready.txt"
+copy /y requirements.txt ".venv\munshi-ready.txt" >nul
 
 :key
 if exist ".env" goto run

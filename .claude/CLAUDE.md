@@ -73,7 +73,7 @@ On a Mac you can work on Listen and on connecting the voice button (block 8b) wi
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install sounddevice==0.5.6 requests==2.34.2 python-dotenv==1.2.4
+.venv/bin/python -m pip install sounddevice==0.5.6 requests==2.34.2 python-dotenv==1.2.4 numpy sherpa-onnx==2.0.4
 ```
 
 Munshi from the keyboard. Type a request or pick an example. It takes over the mouse and keyboard, so warn your user first:

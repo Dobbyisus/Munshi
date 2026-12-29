@@ -50,6 +50,7 @@ As of 27 December 2026.
 
 **What doesn't work well yet:**
 
+- **Calling it by name, and changing a task by voice,** are new. In our tests with computer-made voices and a pretend PC, it heard the name in 28 of 28 sentences and took 7 of 7 changes of plan. It also worked in one live test with a real voice, but we haven't measured that. When a TV is on, some of its words can get into your request.
 - **Saying "done" when the result is wrong.** It happened with the oval and with the free space above, so check anything important.
 - **Folders inside folders.** Munshi may say that one is open when it is only selected.
 - **"This website".** It may ask for the address instead of looking at the page.
@@ -70,6 +71,10 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
     The flower shows your own words in English letters and turns green while it works. Then it says the result, and shows only a few words about it. The black window lists each step, so keep it open.
 
+    **Or just call it.** Right-click the flower and turn on **Listen for “Munshi”**. Then say "Munshi, Notepad kholo" without a click.
+
+    **Change your mind while it works:** say its name and what you want instead, such as "Munshi, Rahul ko nahi, Mummy ko bhejo". It pauses, listens and goes on with the new plan. "Munshi, ruk jao" stops it.
+
     Press **Escape twice** to stop it at any time. Drag the flower to move it. Right-click it to choose another voice or to exit Munshi.
 
 5. **To type instead,** open a terminal in the Munshi folder and run this. Type a request, or press a number to try an example:
@@ -88,7 +93,9 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice when you speak, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**Automatic checks:** 127 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**While “Listen for Munshi” is on,** a small model on your PC notices when somebody speaks. The first 2 seconds are then sent to Sarvam to look for the name, and longer parts while Munshi is working or speaking. It is off until you turn it on, and it stops after 200 checks in an hour without a request, so a TV can't use up your credits.
+
+**Automatic checks:** 132 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks
