@@ -31,6 +31,27 @@ Some requests from our last full test, on a real Windows PC on 27 December 2026:
 
 We typed these in English, because that is what Munshi works with after it turns your speech into text. Times are from single runs.
 
+## Languages supported
+
+Speak to Munshi in your own language. It answers in the same one, with a voice made for it.
+
+| Language | Understands you | Answers out loud |
+|---|---|---|
+| Hindi and Hinglish | Yes | Yes, in Hindi |
+| English | Yes | Yes |
+| Bengali | Yes | Yes |
+| Gujarati | Yes | Yes |
+| Kannada | Yes | Yes |
+| Malayalam | Yes | Yes |
+| Marathi | Yes | Yes |
+| Odia | Yes | Yes |
+| Punjabi | Yes | Yes |
+| Tamil | Yes | Yes |
+| Telugu | Yes | Yes |
+| Assamese, Bodo, Dogri, Kashmiri, Konkani, Maithili, Manipuri, Nepali, Sanskrit, Santali, Sindhi and Urdu | Yes, by Sarvam's list. We haven't tested these | In Hindi |
+
+We use Munshi mostly in Hindi, Hinglish and English. For the nine languages from Bengali to Telugu, we tried one question each, with computer-made voices, and every answer came in the right language.
+
 ## Where we are
 
 As of 27 December 2026.
@@ -47,8 +68,6 @@ As of 27 December 2026.
 | Write down the Windows version and the free space on C: | 2 | Right once, in 12 s. Once it wrote down the wrong space |
 
 **By voice:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat. It says its reply out loud, and can read text on the screen to you. Speaking is new, and we have tried it only a few times on Windows.
-
-**Other languages:** Munshi answers in the language you speak: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu. We tried one question in ten of them, with computer-made voices, and each got an answer in the right language. It also understands languages such as Maithili and Urdu, but answers those in Hindi, because Bulbul can't speak them.
 
 **What doesn't work well yet:**
 
