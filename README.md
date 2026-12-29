@@ -4,7 +4,7 @@
 
 Munshi is a voice assistant for Windows that takes on open-ended tasks. You ask in Hindi or Hinglish, in your own words. Munshi works out the steps and does them on your screen, one at a time.
 
-**See it:** [trymunshi.netlify.app](https://trymunshi.netlify.app/) · **Try it:** [Run it yourself](#run-it-yourself)
+**Watch the demo:** [YouTube, 4 minutes](https://youtu.be/GXAcm7nDxfs) · **See it:** [trymunshi.netlify.app](https://trymunshi.netlify.app/) · **Try it:** [Run it yourself](#run-it-yourself)
 
 Built for the Sarvam Year-End Hackathon.
 
