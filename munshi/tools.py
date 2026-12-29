@@ -61,8 +61,11 @@ class Refused(Exception):
 
 
 def ask_yes_no(question):
-    """Show a question on screen. "No" is the default, and closing it means no."""
-    yes_no, warning, no_is_default, on_top, yes = 0x4, 0x30, 0x100, 0x40000, 6
+    """Show a question on screen. "No" is the default, and closing it means no.
+
+    on_top is MB_SYSTEMMODAL. Windows ignores MB_TOPMOST after a click in another app, and Munshi clicks
+    right before it asks, so the question was hidden behind that app."""
+    yes_no, warning, no_is_default, on_top, yes = 0x4, 0x30, 0x100, 0x1000, 6
     style = yes_no | warning | no_is_default | on_top
     return ctypes.windll.user32.MessageBoxW(0, question, "Munshi", style) == yes
 
