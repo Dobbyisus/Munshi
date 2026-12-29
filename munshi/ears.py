@@ -21,7 +21,7 @@ from munshi.listen import KEY_FILE, MAX_SECONDS, SAMPLE_RATE, ListenError, hear,
 
 SETTING = KEY_FILE.with_name("listening.txt")  # remembers whether the user turned this on. Git ignores it
 MODEL = Path(__file__).with_name("silero_vad.onnx")  # MIT licence, https://github.com/snakers4/silero-vad
-NAME = re.compile(r"m(u|oo)n(sh|s)(i|ee|y)(ji)?", re.I)  # Mansi and Mumbai are something else
+NAME = re.compile(r"(m(u|oo)n(sh|s)(i|ee|y)(ji)?|unshi)", re.I)  # "Unshi" when the first sound is lost. Mansi and Mumbai are something else
 CALLS = {"hey", "hi", "hello", "ok", "okay", "oh", "o", "oye", "are", "arey", "arre", "suno", "sun", "listen", "please", "ji", "haan", "han", "yes", "aur", "and"}
 BLOCK = 512  # samples, the size that Silero wants
 PER_SECOND = SAMPLE_RATE / BLOCK

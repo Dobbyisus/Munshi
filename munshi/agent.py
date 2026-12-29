@@ -17,7 +17,7 @@ from pynput import keyboard
 from munshi.choose import DONE, NOTHING_LEFT, looks_done, nothing_left
 from munshi.question import ask as question_window
 from munshi.sarvam import LONG, SHORT, SarvamError, closing_message, think
-from munshi.speak import LANGUAGES, speak, spoken_form
+from munshi.speak import LANGUAGES, USUAL_LANGUAGE, answer_in, speak, spoken_form
 from munshi.steering import Steering
 from munshi.tools import Computer, Refused, ask_yes_no, named_app
 
@@ -79,7 +79,7 @@ FINISHING
 - Call finish as soon as the screen shows that every part is done. A page is open when its own content is on the screen, not when only its name is in a list or menu.
 - If you can't go on, call finish with worked = false and say why. Never say that something worked if it didn't.
 - If you were asked a question, put the answer in the message.
-- Messages and notes for the user must be in their language: {language}. Use simple words, and Devanagari letters for Hindi.
+- Messages and notes for the user must be in the language they spoke: {language}. Use simple words. Write every language in its own letters, such as Devanagari for Hindi and Bengali letters for Bengali, never in Roman letters, because a voice reads it out. What the user asked to have written in another language stays in that one.
 
 HINTS
 {notes}"""
@@ -185,7 +185,7 @@ TOOLS = [
         "End the task.",
         ["worked", "message", "label"],
         worked={"type": "boolean"},
-        message={**TEXT, "description": "Short message to the user, in their language. It is read aloud to them"},
+        message={**TEXT, "description": "Short message to the user, in the language they spoke and in its own letters. It is read aloud to them"},
         label={**TEXT, "description": "At most 6 words for a tiny label on the screen: what is open or done now, such as \"Downloads folder khul gaya\". "
                "In the user's language, but always in Roman letters (a to z). Empty when the user asked to be told or read something, because then they just listen"},
     ),
@@ -250,7 +250,7 @@ def question(request, language, history, happened, facts="", picture=None):
     """Everything the model needs to choose the next step. picture is for what text can't describe."""
     steps = story(history)
     messages = [
-        {"role": "system", "content": RULES.format(language=language, notes=NOTES.read_text(encoding="utf-8"))},
+        {"role": "system", "content": RULES.format(language=LANGUAGES[answer_in(language)][0], notes=NOTES.read_text(encoding="utf-8"))},
         {
             "role": "user",
             "content": f"TASK: {request}\n\nSTEPS SO FAR:\n"
@@ -542,9 +542,8 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
             reason, steps = read_steps(reply)
             if not steps:
                 show("(the answer was not usable, asking again)")
-                more_room = not more_room  # in case it only ran out of room
+                more_room = True  # it probably ran out of room, as with long lines to read aloud. So keep it for this task
                 continue
-            more_room = False
             show(f"   ({reason}{', with a picture of the window' if stuck and picture else ''})")
             if reason:
                 history.append(("thought", {}, reason[:MOST_THOUGHT]))
@@ -571,7 +570,8 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                         return Result(bool(arguments.get("worked")), message, count_steps(history), bool(computer.read_out), label_of(arguments))
                     doubts += 1
                     if doubts > MOST_DOUBTS:
-                        return Result(False, f"मुझे पक्का नहीं है कि यह सही है। एक बार देख लीजिए।\n{message}".strip(), count_steps(history), label="Pakka nahi hai, ek baar dekh lijiye.")
+                        warning = "मुझे पक्का नहीं है कि यह सही है। एक बार देख लीजिए।\n" * (language == USUAL_LANGUAGE)  # the label says it to everybody
+                        return Result(False, f"{warning}{message}".strip(), count_steps(history), label="Pakka nahi hai, ek baar dekh lijiye.")
                     history.append((name, {}, doubt))
                     break
 

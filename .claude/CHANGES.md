@@ -4,6 +4,15 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 29 Dec 2026: It answers in the language that was spoken
+
+- **What:** Munshi answers in any of the 11 languages that Bulbul speaks, in that language's own letters and with a voice made for it. A deep voice from the menu stays a deep one. A request in another language, such as Maithili or Urdu, gets an answer in Hindi.
+- **Why:** every language had a Hindi voice, and Gemma was told only a code such as "bn-IN".
+- **Good to know:** we don't need Mayura for this. Saaras already understands 23 languages, and Mayura knows only the 11 that Bulbul speaks. Bhojpuri is on none of Sarvam's lists. One sentence in it was understood as Hindi.
+- **Tested:** one question in 12 languages and dialects, with voices made by Bulbul, the real Saaras and Gemma, and a pretend PC. Not with people who speak them.
+- **Also fixed:** reading the news on Aaj Tak failed, because Gemma added a word that the tool doesn't know, and long headlines ran out of room 3 times. A word too many is now left out, and a task that needed more room keeps it.
+- **For you:** `LANGUAGES`, `voice_for` and `answer_in` in `munshi/speak.py`.
+
 ## 29 Dec 2026: Call it by name, and change a task while it runs
 
 - **What:** with "Listen for Munshi" on in the flower's menu, "Munshi, Notepad kholo" works without a click. While Munshi works or speaks, saying its name pauses it, and the task goes on with what the user says. "Munshi, ruk jao" stops it.

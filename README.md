@@ -48,6 +48,8 @@ As of 27 December 2026.
 
 **By voice:** we have spoken requests to Munshi on a real Windows PC. For example, it sent WhatsApp messages to another person and to the user's own chat. It says its reply out loud, and can read text on the screen to you. Speaking is new, and we have tried it only a few times on Windows.
 
+**Other languages:** Munshi answers in the language you speak: Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu. We tried one question in ten of them, with computer-made voices, and each got an answer in the right language. It also understands languages such as Maithili and Urdu, but answers those in Hindi, because Bulbul can't speak them.
+
 **What doesn't work well yet:**
 
 - **Calling it by name, and changing a task by voice,** are new. In our tests with computer-made voices and a pretend PC, it heard the name in 28 of 28 sentences and took 7 of 7 changes of plan. It also worked in one live test with a real voice, but we haven't measured that. When a TV is on, some of its words can get into your request.
@@ -95,7 +97,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **While “Listen for Munshi” is on,** a small model on your PC notices when somebody speaks. The first 2 seconds are then sent to Sarvam to look for the name, and longer parts while Munshi is working or speaking. It is on when you first start Munshi, which tells you so, and you can turn it off by right-clicking the flower. Munshi remembers your choice. It stops after 200 checks in an hour without a request, so a TV can't use up your credits.
 
-**Automatic checks:** 132 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
+**Automatic checks:** 133 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
 ```powershell
 .venv\Scripts\python -m unittest tests.agent_checks tests.listen_checks tests.voice_checks tests.speak_checks
@@ -127,7 +129,7 @@ Munshi reads the screen as text, using the same list of buttons and labels that 
 | **Saaras** | Turns Hindi or Hinglish speech into English for planning, and into the user's own words to show. It also tells us the language |
 | **Sarvam Prism** | Finds the right app and the right item on screen, and decides after every step whether the task is done. When it isn't sure, Munshi doesn't click |
 | **Sarvam 105B** | Writes the closing message to the user in their language |
-| **Bulbul** | Says the replies to spoken requests, and reads text aloud, in one of five voices |
+| **Bulbul** | Says the replies to spoken requests, and reads text aloud, in one of five Hindi voices, or in a voice made for the language that the user spoke |
 | **Token Factory** | Runs Gemma 4, which plans the steps |
 
 **Prism is what keeps Munshi honest.** In our early tests, a model once said a task was finished when it had done nothing. Now our code asks Prism, which judges from the steps and the screen in about 0.1 seconds. When Prism isn't sure, Gemma takes a second look, and it also judges drawings, because Prism only reads text. In our live tests, right results scored 0.79 or more and wrong ones 0.57 or less. It isn't perfect: later, it accepted a folder that was only selected, not opened, and the free space of the whole disk instead of the C: drive.

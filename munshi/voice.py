@@ -18,10 +18,10 @@ from types import SimpleNamespace
 
 from munshi.ears import BROKEN, HEARD_NAME, NOTHING, REQUEST, STOPPED, TOO_NOISY, Ears, meant_for_munshi, remember, remembered
 from munshi.listen import ListenError, to_english
+from munshi.speak import answer_in
 from munshi.steering import STOP, Steering
 from munshi.window import BUBBLE, CHECK_EVERY, LISTENING, READY, RED, SPEAKING, THINKING, WORKING, MunshiButton, words_of
 
-USUAL_LANGUAGE = "hi-IN"  # when Sarvam can't tell which language was spoken
 UNDERSTOOD = "understood"
 STILL_ABOUT_IT = 60  # seconds after a task in which a request can be about it
 OWN_NAME = re.compile(r"munshi|मुंशी|मुन्शी", re.I)
@@ -82,7 +82,7 @@ class Voice:
 
     def work(self, heard, job):
         """Runs in the background, so it must not touch the button."""
-        language, request = heard.language or USUAL_LANGUAGE, heard.text
+        language, request = answer_in(heard.language), heard.text
         try:
             result = self.do_task(request, language)
             while late := self.steering.take():  # said just when the task ended
