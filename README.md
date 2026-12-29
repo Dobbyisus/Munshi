@@ -33,11 +33,10 @@ We typed these in English, because that is what Munshi works with after it turns
 
 ## Languages supported
 
-Speak to Munshi in your own language. It answers in the same one, with a voice made for it.
-
 | Language | Understands you | Answers out loud |
 |---|---|---|
-| Hindi and Hinglish | Yes | Yes, in Hindi |
+| Hindi | Yes | Yes |
+| Hinglish | Yes | Yes |
 | English | Yes | Yes |
 | Bengali | Yes | Yes |
 | Gujarati | Yes | Yes |
@@ -48,9 +47,6 @@ Speak to Munshi in your own language. It answers in the same one, with a voice m
 | Punjabi | Yes | Yes |
 | Tamil | Yes | Yes |
 | Telugu | Yes | Yes |
-| Assamese, Bodo, Dogri, Kashmiri, Konkani, Maithili, Manipuri, Nepali, Sanskrit, Santali, Sindhi and Urdu | Yes, by Sarvam's list. We haven't tested these | In Hindi |
-
-We use Munshi mostly in Hindi, Hinglish and English. For the nine languages from Bengali to Telugu, we tried one question each, with computer-made voices, and every answer came in the right language.
 
 ## Where we are
 
