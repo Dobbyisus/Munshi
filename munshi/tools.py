@@ -255,6 +255,7 @@ class Computer:
         self.saved = []  # files it downloaded in this task
         self.attached = []  # names of the files it put into a chat or mail, shown before sending
         self.draft = ("", "")  # the box it last wrote in and all the text there, shown before sending
+        self.changed = lambda: False  # whether the user has just given new directions
         self.offered = set()  # apps it was told to use instead of their website
         self.scores = []  # Prism's probabilities, for the side panel
         self.found = []  # what was looked up in this task. Number 1 is the first
@@ -304,7 +305,7 @@ class Computer:
             return f"NOT DONE: an argument has the wrong kind of value ({problem})."
         except PausedError:
             self.runtime.stop.wait()  # until they leave the mouse alone again
-            return self._with_screen("NOT DONE: the user used the mouse just now. Look at the screen, and go on from there.")
+            return self._with_screen("NOT DONE: the user used the mouse or spoke just now. Look at the screen, and go on from there.")
 
     # ---- the tools ----
 
@@ -810,12 +811,14 @@ class Computer:
             raise Refused("this is enough for one task. Finish, and tell the user to ask again to hear more.")
         stop = self.runtime.stop
         try:
-            left = speak(text, language, stopped=lambda: stop.stopped)
+            left = speak(text, language, stopped=lambda: stop.stopped or stop.paused)
+            interrupted = stop.paused
         except SpeakError as problem:
             raise Refused(f"the voice did not work. Tell the user: {problem}") from problem
         stop.wait()  # ends the task if the user stopped the voice
         self.read_out.append(text)
         happened = "Read it aloud to the user." + (
+            " The user interrupted it, so they didn't hear everything." if interrupted else
             f" It was too long, so the last {left} letters were left out. Tell the user." if left else ""
         )
         return self._with_screen(happened) if self.used_a_window else happened
@@ -993,6 +996,8 @@ class Computer:
         """Ask yes or no. The user moves the mouse to answer, which is not a sign to pause."""
         answer = self.ask(question)
         self.runtime.stop.wait()
+        if self.changed():  # a yes to the old plan doesn't count for the new one
+            raise Refused("the user gave new directions while the question was open, so nothing was done.")
         return answer
 
     def _with_screen(self, happened):

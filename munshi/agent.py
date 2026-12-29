@@ -18,6 +18,7 @@ from munshi.choose import DONE, NOTHING_LEFT, looks_done, nothing_left
 from munshi.question import ask as question_window
 from munshi.sarvam import LONG, SHORT, SarvamError, closing_message, think
 from munshi.speak import LANGUAGES, speak, spoken_form
+from munshi.steering import Steering
 from munshi.tools import Computer, Refused, ask_yes_no, named_app
 
 NOTES = Path(__file__).with_name("notes.txt")  # hints about apps and tasks, in plain words
@@ -35,6 +36,7 @@ You get the task, the steps done so far and the screen now. Choose the next step
 UNDERSTANDING THE TASK
 - The user spoke, and the text you get may have misheard words, most of all in names and web addresses. Work out what they really said: what sounds alike and fits the screen, the apps or what you know. Words like "Munji" are your own name.
 - So correct a web address before you use it, when a part of it is a slip for a well-known name. For example, "you tube dot come" is youtube.com, and "amazone.in" is amazon.in. Keep the parts that you don't know, such as someone's own name for their site, exactly as they are.
+- The task can have a NEW DIRECTION, which the user said while you were working. The newest one wins over everything before it. Keep what is done and still fits, put right what doesn't, and go on from the screen as it is now. If it is a different job, leave the old one. It can end with words from a TV or from other people, so leave out what makes no sense here.
 - Do every part of the task, and nothing that was not asked for. Don't save files unless the user asked for it.
 - Never guess who or what the user means. When several people, files or things fit, or none really does, use ask_user with the ones that fit as options. A group is not a person.
 - Never make up a name, a number or a fact. Open an address right away when you are sure of it, such as youtube.com or a Wikipedia article. When you aren't, find the page with search and open the address it gives.
@@ -265,14 +267,17 @@ def question(request, language, history, happened, facts="", picture=None):
     return messages
 
 
+NO_STEPS = {"thought": "You thought", "note": "NOTE", "direction": "THE USER SAID WHILE YOU WORKED"}  # in the history, but not a step
+
+
 def story(history):
     """The steps so far, each with what came of it, and what the model thought before it. Without its
     own thoughts it understood that a click was wrong, forgot it, and clicked there again. browser-use
     and Microsoft's UFO keep them too: https://github.com/browser-use/browser-use (MIT licence)"""
     lines, number = [], 0
     for name, arguments, outcome in history:
-        if name in ("thought", "note"):
-            lines.append(f"{'You thought' if name == 'thought' else 'NOTE'}: {outcome}")
+        if name in NO_STEPS:
+            lines.append(f"{NO_STEPS[name]}: {outcome}")
         else:
             number += 1
             lines.append(f"{number}. {name} {json.dumps(arguments, ensure_ascii=False)} -> {outcome}")
@@ -280,7 +285,13 @@ def story(history):
 
 
 def count_steps(history):
-    return sum(name not in ("thought", "note") for name, _, _ in history)
+    return sum(name not in NO_STEPS for name, _, _ in history)
+
+
+def since_direction(history):
+    """What happened after the user last changed the task. An earlier "no" was about the old one."""
+    last = max((n for n, (name, _, _) in enumerate(history) if name == "direction"), default=-1)
+    return history[last + 1:]
 
 
 def read_reply(reply):
@@ -346,11 +357,13 @@ def screen_of(happened):
 
 
 def what_was_done(history):
-    """The steps that really did something, in words for Prism."""
+    """The steps that really did something, in words for Prism. What was read aloud before the user changed
+    the task is left out, or "now read the other one" looks done already."""
+    new = len(history) - len(since_direction(history))
     return [
         f"{name} {arguments}: {outcome}"
-        for name, arguments, outcome in history
-        if name not in ("ask_user", "finish", "note", "thought") and not outcome.startswith("NOT DONE")
+        for number, (name, arguments, outcome) in enumerate(history)
+        if (name != "read_aloud" or number >= new) and name not in ("ask_user", "finish", *NO_STEPS) and not outcome.startswith("NOT DONE")
     ]
 
 
@@ -358,7 +371,7 @@ def user_said_no(history):
     """The user refused something or closed a question, so Munshi must not look for a way around it."""
     return any(
         outcome.startswith("NOT DONE: the user ") and "used the mouse" not in outcome or "closed the question" in outcome
-        for _, _, outcome in history
+        for _, _, outcome in since_direction(history)
     )
 
 
@@ -454,16 +467,16 @@ def watch_escape(stop):
     return listener
 
 
-def say(message, language, show=print):
+def say(message, language, show=print, quiet=lambda: False):
     """Say the closing message of a spoken request. Pressing Escape twice stops the voice.
-    Returns False if it could not be said, so that it can be shown instead."""
+    Returns False if it could not be said, so that it can be shown instead. quiet says when the user interrupts."""
     text, stop = spoken_form(message, language), KillSwitch()
     if not text:
         return False
     escape = watch_escape(stop)
     try:
         show("   saying it")
-        speak(text, language, stopped=lambda: stop.stopped)
+        speak(text, language, stopped=lambda: stop.stopped or quiet())
         return True
     except Exception as problem:  # the message is shown instead
         show(f"   the voice did not work: {problem}")
@@ -479,22 +492,42 @@ def watch_mouse(runtime):
     return TakeoverWatcher(runtime.stop, hands.backend.position, actuator=hands, yank_threshold=float("inf")).start()
 
 
-def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question_window):
-    """Do what the user asked. show gets a line of text for every step."""
+def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question_window, steering=None):
+    """Do what the user asked. show gets a line of text for every step. steering brings what the user
+    says while this runs."""
     computer = Computer(request, ask, ask_open)
-    stop = computer.runtime.stop
+    stop, steering = computer.runtime.stop, steering or Steering()
+    computer.changed = lambda: steering.waiting
     history = []  # (tool, arguments, what came of it)
     seen = []  # every step with the screen after it, to notice when we go round in circles
     happened, doubts, circles, failed, gave_up = "", 0, 0, 0, False
     show(f"Request: {request}")
     more_room = False
     escape, takeover = watch_escape(stop), watch_mouse(computer.runtime)
+    steering.attach(stop)
+
+    def new_directions():
+        """Take in what the user has said. True when there is something new, so the old plan is dropped."""
+        nonlocal request, doubts, circles, failed, gave_up
+        new = steering.take()
+        for words in new:
+            show(f"   THE USER SAID: {words}")
+            history.append(("direction", {}, words))
+            request += f"\nNEW DIRECTION from the user, after step {count_steps(history)}. It comes before what it changes above: {words}"
+        if new:
+            computer.goal = request
+            computer.read_out = []  # what was read for the old plan is no answer to the new one
+            doubts, circles, failed, gave_up = 0, 0, 0, False
+            seen.clear()
+        return bool(new)
+
     try:
         done = instant(request, computer, show)
         if done:
             return done
         for _ in range(MOST_ANSWERS):
-            stop.wait()  # when the user takes the mouse, we wait until they are done
+            steering.wait()  # when the user takes the mouse or speaks, we wait until they are done
+            new_directions()
             # Writing about something it looked up, or drawing, needs long answers. Other steps are short.
             area = "\narea: " in happened
             room = LONG if more_room or computer.found or area else SHORT
@@ -503,7 +536,9 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
             picture = computer.picture(whole=True) if stuck else computer.picture() if area else None
             tools = DO_STEPS_WITH_SPOTS if stuck and picture else DO_STEPS
             reply = think(question(request, language, history, happened, computer.facts(), picture), tools, room)
-            stop.wait()
+            steering.wait()
+            if new_directions():
+                continue  # that answer was for the old task
             reason, steps = read_steps(reply)
             if not steps:
                 show("(the answer was not usable, asking again)")
@@ -515,6 +550,9 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                 history.append(("thought", {}, reason[:MOST_THOUGHT]))
 
             for number, (name, arguments) in enumerate(steps):
+                steering.wait()
+                if new_directions():
+                    break
                 if name == "finish":
                     message, doubt = arguments.get("message", ""), None
                     if not arguments.get("worked") and not gave_up and not user_said_no(history):
@@ -542,7 +580,7 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                 outcome = happened.split(SCREEN)[0]
                 show(f"   -> {outcome}")
                 history.append((name, arguments, outcome))
-                stop.wait()
+                steering.wait()
                 failed = failed + 1 if outcome.startswith("NOT DONE") else 0
                 seen.append((name, str(arguments), without_numbers(screen_of(happened))))
                 circle = going_in_circles(seen)
@@ -554,15 +592,16 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
                     seen.clear()
                     history.append(("note", {}, f"You did the same {circle} step(s) again and again, and it brought nothing new. "
                                     "Look at the picture. If the task is done, finish. If not, take a really different way, or finish with worked = false."))
-                if failed or circle or computer.came_up or name in FINDS_OUT or count_steps(history) >= MOST_STEPS:
+                if failed or circle or computer.came_up or name in FINDS_OUT or count_steps(since_direction(history)) >= MOST_STEPS:
                     break  # the rest of the plan was made without knowing this
-            if not failed and not circles and history[-1][0] not in ("finish", "note", *LOOKED_UP):
+            if not failed and not circles and history[-1][0] not in ("finish", "note", "direction", *LOOKED_UP):
                 early = finish_early(request, language, history, happened, computer, show)
-                if early:
+                steering.wait()
+                if early and not new_directions():
                     message, label = early
                     show(f"   finish, nothing is left to do: {message}")
                     return Result(True, message, count_steps(history), bool(computer.read_out), label)
-            if count_steps(history) >= MOST_STEPS:
+            if count_steps(since_direction(history)) >= MOST_STEPS:
                 break
         return Result(False, "Yeh kaam bahut lamba ho gaya, isliye main ruk gaya.", count_steps(history))
     except StoppedError:
@@ -571,5 +610,6 @@ def run(request, language="hi-IN", show=print, ask=ask_yes_no, ask_open=question
         show(f"Sarvam problem: {problem}")
         return Result(False, "Sarvam se jawab nahi mila. Thodi der baad phir boliye.", count_steps(history))
     finally:
+        steering.attach(None)
         escape.stop()
         takeover.close()

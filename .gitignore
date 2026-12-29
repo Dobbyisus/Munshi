@@ -5,6 +5,7 @@
 
 # The voice that was chosen on this PC
 voice.txt
+listening.txt
 
 # Python
 __pycache__/

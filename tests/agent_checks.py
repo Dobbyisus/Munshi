@@ -16,6 +16,7 @@ from localdive.perception.windows import Window
 from localdive.safety import policy
 from PIL import Image, ImageDraw
 
+from munshi.steering import Steering
 from munshi import agent, apps, choose, eyes, lookup, shapes, tools
 
 
@@ -125,6 +126,13 @@ class SafetyChecks(unittest.TestCase):
         self.look(Window(2, "WhatsApp", "Brave", 7), item("button", "Send"))
         self.computer.use("click", {"items": "Send"})
         self.assertIn("CAN'T TELL", self.ask.call_args[0][0])
+
+    def test_a_yes_to_the_old_plan_does_not_count_after_new_directions(self):
+        """"Not to him!" was said while "Send?" was open, and then the user pressed Yes."""
+        self.look(Window(2, "WhatsApp", "WhatsApp", 7), item("button", "Send"), item("textbox", "Type a message to Papa", "hi"))
+        self.computer.changed = lambda: True
+        self.assertIn("new directions", self.computer.use("click", {"items": "Send"}))
+        self.hands.click.assert_not_called()
 
     def test_never_clicks_a_button_that_something_covers(self):
         self.look(Window(2, "WhatsApp", "Brave", 7), item("button", "Send document"))
@@ -395,7 +403,7 @@ class ReadAloudChecks(unittest.TestCase):
     def setUp(self):
         self.computer = tools.Computer("a task")
         self.runtime = self.computer.runtime = Mock()
-        self.runtime.stop.stopped = False
+        self.runtime.stop.stopped = self.runtime.stop.paused = False
         self.runtime.get_elements().further.return_value = []
         self.look(item("text", self.LONG[:120].strip(), self.LONG), item("text", "Namaste"), item("button", "Share"))
         speaking = patch.object(tools, "speak", return_value=0)
@@ -644,6 +652,16 @@ class LoopChecks(unittest.TestCase):
         result = self.run_with(("click", {"items": ["x"]}), no, ("open", {"name": "X"}), ("finish", {"worked": True, "message": "Ho gaya"}))
         self.assertEqual((result.message, len(self.used)), ("Ho gaya", 2))
         self.assertEqual(self.run_with(("click", {"items": ["x"]}), no).message, "Nahi hua")  # it may give up the second time
+
+    def test_a_new_direction_reaches_the_model_and_drops_the_old_plan(self):
+        steering, asked = Steering(), []
+        steering.add("Not in Notepad, in Word.")
+        finish = {"tool_calls": [{"id": "1", "type": "function", "function": {"name": "finish", "arguments": '{"worked": false, "message": "ok"}'}}]}
+        with patch.object(agent, "think", side_effect=lambda messages, *_: asked.append(messages[1]["content"]) or finish), \
+             patch.object(agent, "watch_escape"), patch.object(agent, "watch_mouse"), patch.object(agent, "Computer"):
+            agent.run("a task", show=lambda line: None, steering=steering)
+        self.assertIn("Not in Notepad, in Word.", asked[0])
+        self.assertFalse(steering.working)
 
     def test_a_no_from_the_user_is_final(self):
         calls = (("click", {"items": ["Send"]}), ("finish", {"worked": False, "message": "Theek hai"}), ("open", {"name": "X"}))

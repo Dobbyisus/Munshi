@@ -13,7 +13,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from munshi import voice, window
+from munshi import ears, voice, window
 from munshi.listen import Heard
 from munshi.voice import Voice
 from munshi.window import LISTENING, READY, RED, SPEAKING, WORKING
@@ -116,7 +116,7 @@ class VoiceChecks(unittest.TestCase):
         self.finish.set()
         with patch.object(self.button, "show", wraps=self.button.show) as show:
             self.wait_for(READY)
-        show.assert_called_once_with(READY, "App nahi mila.", colour=RED)
+        show.assert_called_once_with(READY, "App nahi mila.", RED)
 
     def test_after_a_crash_the_user_can_try_again(self):
         self.result = ValueError("pretend crash")
@@ -141,6 +141,35 @@ class VoiceChecks(unittest.TestCase):
         self.finish.set()
         self.wait_for(READY)
         self.assertEqual(self.button.message, "Kaam ho gaya.")
+
+    def call(self, what, *more):
+        """The ears heard something."""
+        self.voice.sounds.put((what, *more))
+        self.voice.check_ears()
+
+    def test_calling_it_while_it_works_pauses_the_task_and_adds_to_it(self):
+        self.speak()
+        task = Mock(stopped=False)
+        self.voice.steering.attach(task)
+        self.call(ears.HEARD_NAME)
+        self.assertEqual(self.button.state, LISTENING)
+        task.pause.assert_called_once()
+        self.call(voice.UNDERSTOOD, Heard("Add eggs too", "hi-IN", "Munshi, ande bhi jodo"))
+        self.assertEqual((self.button.state, self.voice.steering.take()), (WORKING, ["Add eggs too"]))
+        task.resume.assert_called_once()
+        self.assertEqual(len(self.asked), 1)  # the same task goes on
+
+    def test_a_false_alarm_changes_nothing(self):
+        self.speak()
+        before = self.button.message
+        self.call(ears.HEARD_NAME)
+        self.call(ears.NOTHING)
+        self.assertEqual((self.button.state, self.button.message, self.voice.steering.held), (WORKING, before, False))
+
+    def test_only_its_own_name_wakes_it(self):
+        self.assertEqual(ears.meant_for_munshi(Heard("Hey Munshi, open Paint", None, "Are Munshi, Paint kholo"), False, True), "Open Paint")
+        self.assertIsNone(ears.meant_for_munshi(Heard("Mansi told me to come", None, "Mansi ne bola aana"), True, True))
+        self.assertEqual(ears.meant_for_munshi(Heard("I go to Mumbai. Munshi, stop", None, "Mumbai jaana hai. Munshi, ruko"), True, True), "Stop")
 
     def test_can_listen_again_afterwards(self):
         self.speak()

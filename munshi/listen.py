@@ -103,11 +103,7 @@ def to_english(recording):
 
     Saaras gives one of them at a time, so we ask for both at once. The task needs only the English.
     """
-    load_dotenv(KEY_FILE)
-    key = os.getenv("SARVAM_API_KEY", "").strip()
-    if not key:
-        raise ListenError("Sarvam ki API key nahi mili. .env mein SARVAM_API_KEY likhiye.")
-
+    key = find_key()
     own_words = []
     writing = threading.Thread(target=write_own_words, args=(recording, key, own_words), daemon=True)
     writing.start()
@@ -117,6 +113,19 @@ def to_english(recording):
         raise ListenError("Kuch sunai nahi diya. Phir se boliye.")
     writing.join(OWN_WORDS_SECONDS)
     return Heard(text, answer.get("language_code"), "".join(own_words))
+
+
+def find_key():
+    load_dotenv(KEY_FILE)
+    key = os.getenv("SARVAM_API_KEY", "").strip()
+    if not key:
+        raise ListenError("Sarvam ki API key nahi mili. .env mein SARVAM_API_KEY likhiye.")
+    return key
+
+
+def hear(recording, mode):
+    """Only the words, in one way of writing. Empty when nobody said anything."""
+    return (ask_saaras(recording, find_key(), mode).get("transcript") or "").strip()
 
 
 def write_own_words(recording, key, own_words):

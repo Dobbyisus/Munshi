@@ -70,6 +70,10 @@ Reply            show the result on screen
 
 **A person sends every message.** Munshi writes the message and picks the chat, then shows the text and the names. The user presses Send. WhatsApp is against automatic messages, and a wrong message is hard to take back.
 
+**Sarvam listens for the name, not a wake-word model.** We tried sherpa-onnx's English wake-word model. It heard "Munshi" as "when she", and found 4 of 28 calls at best. Saaras found 28 of 28. So Silero, a small model on the PC, only notices speech, and Saaras checks the first 2 seconds. openWakeWord would need a model trained for the name.
+
+**The user can steer a running task.** It works like LiveKit's voice agents and Copilot's steering. The name pauses the task at once, also a movement of the mouse. What the user says joins the task between two steps, and the plan made before it is dropped. If it was nothing, the task goes on. Only the name does this, because a TV or Munshi's own voice must not change a task that can send messages. A yes to a question about the old plan doesn't count any more.
+
 **Replies appear on screen first.** Messages and confirmations are always shown on screen. Bulbul (Sarvam's text to speech) also speaks them once the basic loop works.
 
 ## How a task runs
@@ -134,6 +138,8 @@ Checked against the docs and code on 25 Dec 2026. Check again before relying on 
 | `munshi/menu.py` | The menu on the flower: the voice, and Exit Munshi |
 | `munshi/listen.py` | Records the voice, and turns it into English text and the user's own words |
 | `munshi/speak.py` | Reads text aloud with Bulbul |
+| `munshi/ears.py`, `munshi/silero_vad.onnx` | Listens for "Munshi", and records what comes after it |
+| `munshi/steering.py` | Brings what the user says during a task to the loop |
 | `munshi/agent.py` | The loop: ask for a step, run it, look at the result |
 | `munshi/tools.py` | The tools, and the safety rules around them |
 | `munshi/sarvam.py` | Talks to the models. `STEP_MODEL` sets which one picks the steps |

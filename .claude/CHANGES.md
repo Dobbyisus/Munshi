@@ -4,6 +4,15 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 29 Dec 2026: Call it by name, and change a task while it runs
+
+- **What:** with "Listen for Munshi" on in the flower's menu, "Munshi, Notepad kholo" works without a click. While Munshi works or speaks, saying its name pauses it, and the task goes on with what the user says. "Munshi, ruk jao" stops it.
+- **Why:** hands-free use, and putting a mistake right without starting again.
+- **How:** see the two new design decisions in `DEVELOPMENT.md`. The new files are `munshi/ears.py` and `munshi/steering.py`. The microphone is on only while the setting is on.
+- **Good to know:** it is off at first, and listens at most 200 times an hour without a request. The choice is in `listening.txt`, which Git ignores. `start.bat` now installs again when `requirements.txt` has changed.
+- **Tested:** recordings made by Bulbul with the real Silero and Saaras, 7 changes of plan with the real Gemma on a pretend PC, and one run of everything together. Then live, with a real voice: it was interrupted twice while it read the news through the speakers, and changed the source and the story. Not yet with music or a TV on.
+- **For you:** `munshi/voice.py` changed a lot, and `window.py` and `menu.py` a little. Install again with `requirements.txt`, also on a Mac.
+
 ## 28 Dec 2026: Munshi can download files and send them
 
 - **What:** two new general tools. `download` saves a file from a link or an address in Downloads. `attach` pastes a file into the chat or mail in front. Munshi also waits for web pages to load, clicks the link and not the row around it, and may take 60 steps.
