@@ -48,6 +48,8 @@ class Menu:
         self.row(page, "Voice", f"{self.voice}  ›", self.show_voices)
         if self.hears is not None:
             self.row(page, "Listen for “Munshi”", "On" if self.hears else "Off", self.switch_hearing)
+            if self.hears:
+                self.note(page, "Mic is on. Speech goes to Sarvam.")
         self.line(page)
         self.row(page, "Exit Munshi", "", self.exit)
         self.place()
@@ -98,6 +100,11 @@ class Menu:
         row.bind("<Leave>", lambda e: paint(WHITE))
         for part in (row, left, mark):
             part.bind("<ButtonRelease-1>", lambda e: action())
+
+    def note(self, page, text):
+        """A small grey line that belongs to the row above it."""
+        tk.Label(page, text=text, bg=WHITE, fg=GREY, font=(self.family, -self.size(11)), anchor="w").pack(
+            fill="x", padx=self.size(10), pady=(0, self.size(6)))
 
     def line(self, page):
         tk.Frame(page, bg=LINE, height=1).pack(fill="x", padx=self.size(10), pady=self.size(4))

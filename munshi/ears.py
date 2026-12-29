@@ -42,8 +42,9 @@ HEARD_NAME, REQUEST, NOTHING, TOO_NOISY, STOPPED, BROKEN = "name", "request", "n
 
 
 def remembered():
-    """Off until the user turns it on, because it sends speech to Sarvam without a click."""
-    return SETTING.exists() and SETTING.read_text("utf-8").strip() == "on"
+    """Whether to listen: True or False, or None when Munshi starts for the first time. Then it is on, and
+    the user has to be told, because it sends speech to Sarvam without a click."""
+    return SETTING.read_text("utf-8").strip() == "on" if SETTING.exists() else None
 
 
 def remember(on):
