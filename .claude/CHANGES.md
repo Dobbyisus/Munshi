@@ -9,7 +9,7 @@ The story of the project, newest first. Claude reads this at the start of a sess
 - **What:** with "Listen for Munshi" on in the flower's menu, "Munshi, Notepad kholo" works without a click. While Munshi works or speaks, saying its name pauses it, and the task goes on with what the user says. "Munshi, ruk jao" stops it.
 - **Why:** hands-free use, and putting a mistake right without starting again.
 - **How:** see the two new design decisions in `DEVELOPMENT.md`. The new files are `munshi/ears.py` and `munshi/steering.py`. The microphone is on only while the setting is on.
-- **Good to know:** it is off at first, and listens at most 200 times an hour without a request. The choice is in `listening.txt`, which Git ignores. `start.bat` now installs again when `requirements.txt` has changed.
+- **Good to know:** it is on from the first start, and Munshi tells the user so. It checks at most 200 times an hour without a request. The choice is in `listening.txt`, which Git ignores. `start.bat` now installs again when `requirements.txt` has changed.
 - **Tested:** recordings made by Bulbul with the real Silero and Saaras, 7 changes of plan with the real Gemma on a pretend PC, and one run of everything together. Then live, with a real voice: it was interrupted twice while it read the news through the speakers, and changed the source and the story. Not yet with music or a TV on.
 - **For you:** `munshi/voice.py` changed a lot, and `window.py` and `menu.py` a little. Install again with `requirements.txt`, also on a Mac.
 

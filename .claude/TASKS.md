@@ -451,6 +451,7 @@ Newest first: date, what was decided, and why.
 
 | Date | Decision | Why |
 |---|---|---|
+| 29 Dec 2026 | Listening for "Munshi" is on from the first start. Munshi says so for a few seconds in the bubble, and in its menu, where the user can turn it off. This replaces "off until the user turns it on" below | Calling it by name is one of its best parts, and nobody finds it in a menu |
 | 29 Dec 2026 | Saaras checks for the name "Munshi", and it is off until the user turns it on | A wake-word model on the PC heard 4 of 28 calls, Saaras 28 of 28. But it sends speech without a click, so the user decides |
 | 29 Dec 2026 | While Munshi works, only speech with its name changes the task | Music, a TV, other people and its own voice must not steer it |
 | 28 Dec 2026 | The question before sending gets its names from the screen at that moment: everyone who is ticked, or the message box. If there is neither, it says that it can't tell | It once named an old text box, while a group was ticked |

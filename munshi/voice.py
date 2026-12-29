@@ -25,11 +25,11 @@ USUAL_LANGUAGE = "hi-IN"  # when Sarvam can't tell which language was spoken
 UNDERSTOOD = "understood"
 STILL_ABOUT_IT = 60  # seconds after a task in which a request can be about it
 OWN_NAME = re.compile(r"munshi|मुंशी|मुन्शी", re.I)
-HEARS_NOW = "Ab bas “Munshi” boliye. Jab tak yeh on hai, aas-paas ki baatein Sarvam ko jaati hain."
+HEARS_NOW = "Mic on hai. Bas “Munshi” boliye."  # for a few seconds. The menu says where the speech goes
 WELCOME = """
 ==============================  MUNSHI  ==============================
-Look for the orange flower at the top right of your screen. Click it,
-ask for something in Hindi or Hinglish, and click it again.
+Look for the orange flower at the top right of your screen. Say
+"Munshi, Notepad kholo". Or click it, speak, and click it again.
 
 - While the flower is green, Munshi is working. Keep your hands off the
   mouse and keyboard.
@@ -37,17 +37,17 @@ ask for something in Hindi or Hinglish, and click it again.
   waits until you are done.
 - It can use any app, and it asks before anything hard to undo, such
   as paying, deleting or sending.
-- Your voice and the text of the windows it uses are sent to Sarvam, and
+- Your voice, bits of speech near the PC while it listens for its name,
+  and the text of the windows it uses are sent to Sarvam, and
   sometimes the names of your installed apps. When it is stuck, it also
   sends a picture of the window. Close anything private first.
-- To call it without a click, right-click the flower and turn on Listen
-  for "Munshi". Then say: Munshi, Notepad kholo. Say its name while it
-  works to change the task or to stop it. While this is on, bits of what
-  is said near this PC go to Sarvam.
+- Say its name while it works to change the task, or "Munshi, ruk jao" to
+  stop it.
 - Keep this window open. You can minimise it. Right-click the flower to
-  choose another voice or to exit Munshi.
+  choose another voice, to turn listening off, or to exit Munshi.
 ======================================================================
 """
+
 
 
 class Voice:
@@ -131,12 +131,16 @@ class Voice:
     # ---- Its name ----
 
     def offer_hearing(self):
-        """Put the choice in the menu, and start if the user chose it before."""
+        """Put the choice in the menu, and listen unless the user has turned it off."""
         self.button.change_hearing = self.change_hearing
-        self.button.hears = remembered()
-        if self.button.hears:
-            self.ears.start()
-        self.button.show(READY)
+        chosen = remembered()
+        if chosen is None:
+            self.change_hearing(True)  # the first start. This also tells the user
+        else:
+            self.button.hears = chosen
+            if chosen:
+                self.ears.start()
+            self.button.show(READY)
         self.check_ears()
 
     def change_hearing(self, on):

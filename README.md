@@ -71,7 +71,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
     The flower shows your own words in English letters and turns green while it works. Then it says the result, and shows only a few words about it. The black window lists each step, so keep it open.
 
-    **Or just call it.** Right-click the flower and turn on **Listen for “Munshi”**. Then say "Munshi, Notepad kholo" without a click.
+    **Or just call it:** say "Munshi, Notepad kholo" without a click. To turn this off, right-click the flower and click **Listen for “Munshi”**.
 
     **Change your mind while it works:** say its name and what you want instead, such as "Munshi, Rahul ko nahi, Mummy ko bhejo". It pauses, listens and goes on with the new plan. "Munshi, ruk jao" stops it.
 
@@ -93,7 +93,7 @@ You need **Windows 11**, [Python 3.11 or newer](https://www.python.org/downloads
 
 **What gets sent:** your request, the text of the windows Munshi uses, a picture of any big empty area in them, such as the canvas in Paint, a picture of the whole window when Munshi is stuck or an app doesn't list its buttons, the names of your installed apps when it needs to work out which one you mean, your voice when you speak, and the text that Munshi says out loud go to Sarvam's API. Munshi can use any app, including chats and mail, and it can read whichever window is in front. **Close anything private before you start.**
 
-**While “Listen for Munshi” is on,** a small model on your PC notices when somebody speaks. The first 2 seconds are then sent to Sarvam to look for the name, and longer parts while Munshi is working or speaking. It is off until you turn it on, and it stops after 200 checks in an hour without a request, so a TV can't use up your credits.
+**While “Listen for Munshi” is on,** a small model on your PC notices when somebody speaks. The first 2 seconds are then sent to Sarvam to look for the name, and longer parts while Munshi is working or speaking. It is on when you first start Munshi, which tells you so, and you can turn it off by right-clicking the flower. Munshi remembers your choice. It stops after 200 checks in an hour without a request, so a TV can't use up your credits.
 
 **Automatic checks:** 132 checks cover the loop, the safety rules and the voice part. They need no key, and at most the voice button flashes up for a moment:
 
