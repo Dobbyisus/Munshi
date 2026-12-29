@@ -4,6 +4,14 @@ The story of the project, newest first. Claude reads this at the start of a sess
 
 **Adding an entry:** when you finish a piece, add it at the top. Say what changed, why, and what it means for the other person. Keep it under about 10 lines.
 
+## 29 Dec 2026: The Yes or No question no longer hides
+
+- **What:** before sending, submitting, deleting or replacing, Munshi's question now always opens in front.
+- **Why:** it could open behind the app that Munshi had just clicked in, so Munshi seemed stuck. Windows ignores "always on top" for such a window after a click in another app. A different setting, `MB_SYSTEMMODAL`, works.
+- **Safety:** nothing else changed. "No" is still the default, and closing the question means no.
+- **Tested:** on Windows, with the real flower and a real click in another window. Before the fix it was hidden, after it the question was in front 3 out of 3 times. The app came back to the front after the answer.
+- **For you:** one number in `ask_yes_no` in `munshi/tools.py`.
+
 ## 29 Dec 2026: It answers in the language that was spoken
 
 - **What:** Munshi answers in any of the 11 languages that Bulbul speaks, in that language's own letters and with a voice made for it. A deep voice from the menu stays a deep one. A request in another language, such as Maithili or Urdu, gets an answer in Hindi.
