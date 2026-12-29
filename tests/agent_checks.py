@@ -288,7 +288,10 @@ class SafetyChecks(unittest.TestCase):
     def test_says_exactly_which_argument_is_wrong(self):
         self.look(Window(1, "Notes", "Notepad", 7), item("textbox", "Editor", "hello", focused=True))
         self.assertIn("Written", self.computer.use("write", {"text": "hello", "textbox": "Editor"}))  # it means box
-        self.assertIn("no 'colour'. It takes only: text, box, replace", self.computer.use("write", {"text": "hello", "colour": "red"}))
+        self.computer.written.clear()
+        happened = self.computer.use("write", {"text": "hello", "colour": "red"})  # one word too many
+        self.assertIn("no 'colour' in this tool", happened)
+        self.assertIn("Written", happened)
         self.assertIn("text is missing", self.computer.use("write", {"box": "Editor"}))
 
     def test_calling_asks_first(self):
@@ -704,7 +707,7 @@ class LoopChecks(unittest.TestCase):
 
     def test_the_question_has_the_steps_and_the_screen(self):
         asked = agent.question("a task", "hi-IN", [("open", {"name": "X"}, "X is open.")], "X is open.\nSCREEN NOW: X\nbutton: Go")
-        for part in ("TASK: a task", "X is open.", "button: Go", "hi-IN"):
+        for part in ("TASK: a task", "X is open.", "button: Go", "language they spoke: Hindi"):
             self.assertIn(part, str(asked))
 
 

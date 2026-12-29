@@ -221,19 +221,21 @@ def share_changed(before, after, lines):
 
 
 def fitting(tool, arguments):
-    """The arguments under the names that this tool knows. The model sometimes writes "textbox" for "box".
-    It has to hear exactly what is wrong, or it tries the same again."""
+    """The arguments under the names that this tool knows, and the names that it doesn't know. The model
+    sometimes writes "textbox" for "box", or adds a word that no tool has. It has to hear exactly what is
+    wrong, or it tries the same again."""
     known = inspect.signature(tool).parameters
-    fitted = {name: value for name, value in arguments.items() if name in known}
+    fitted, unknown = {name: value for name, value in arguments.items() if name in known}, []
     for wrong in arguments.keys() - known.keys():
         right = [name for name in known.keys() - fitted.keys() if name in wrong or wrong in name]
-        if len(right) != 1:
-            raise Refused(f"this tool has no {wrong!r}. It takes only: {', '.join(known)}.")
-        fitted[right[0]] = arguments[wrong]
+        if len(right) == 1:
+            fitted[right[0]] = arguments[wrong]
+        else:
+            unknown.append(wrong)
     missing = [name for name, one in known.items() if one.default is one.empty and name not in fitted]
     if missing:
         raise Refused(f"{' and '.join(missing)} is missing. This tool takes: {', '.join(known)}.")
-    return fitted
+    return fitted, unknown
 
 
 class Computer:
@@ -293,7 +295,10 @@ class Computer:
         if name not in ("scroll", "read_screen"):
             self.passed = []
         try:
-            happened = tool(**fitting(tool, arguments))
+            fitted, unknown = fitting(tool, arguments)
+            happened = tool(**fitted)
+            if unknown:  # one word too many is no reason to do nothing
+                happened = f"(There is no {', '.join(map(repr, unknown))} in this tool, so that was left out.) {happened}"
             if self.came_up:
                 happened = f"A question came up, with the buttons {', '.join(self.came_up)}. {happened}"
             return happened

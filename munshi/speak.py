@@ -14,7 +14,7 @@ from munshi.listen import KEY_FILE, PROBLEMS
 
 SARVAM_URL = "https://api.sarvam.ai/text-to-speech"
 MODEL = "bulbul:v4-flash"
-VOICES = {  # the names in the menu, and what Sarvam calls them
+VOICES = {  # the names in the menu, and what Sarvam calls them. They are made for Hindi
     "Roopa": "roopa_hi_narration",
     "Simran": "simran_hi_conversation",
     "Shreya": "shreya_hi_conversational",
@@ -25,8 +25,21 @@ USUAL_VOICE = "Roopa"
 VOICE_FILE = KEY_FILE.with_name("voice.txt")  # remembers the choice. Git ignores it
 HELLO = "नमस्ते, मैं मुंशी हूँ।"  # what a newly chosen voice says
 PACE = 0.9  # 1 is normal. A little slower is easier to follow
-LANGUAGES = {f"{code}-IN" for code in "bn en gu hi kn ml mr od pa ta te".split()}
 USUAL_LANGUAGE = "hi-IN"
+DEEP = {"Kabir", "Rahul"}  # measured. In another language, a deep voice is replaced by a deep one
+LANGUAGES = {  # what Bulbul can speak: the name, and a higher and a deeper voice made for it. Hindi has the menu
+    "hi-IN": ("Hindi",),
+    "en-IN": ("English", "roopa_en_conversational", "shubh_en_narration"),
+    "bn-IN": ("Bengali", "roopa_bn_conversational", "arnab_bn_conversation"),
+    "gu-IN": ("Gujarati", "pooja_gu_conversational", "bhavik_gu_conversation"),
+    "kn-IN": ("Kannada", "chaitra_kn_conversation", "chetan_kn_conversation"),
+    "ml-IN": ("Malayalam", "anagha_ml_companion", "midhun_ml_companion"),
+    "mr-IN": ("Marathi", "ishita_mr_conversational", "nilesh_mr_conversation"),
+    "od-IN": ("Odia", "rashmita_or_companion", "niranjan_or_companion"),
+    "pa-IN": ("Punjabi", "harpreet_pa_narration", "anand_pa_conversation"),  # Sarvam has only deep ones
+    "ta-IN": ("Tamil", "meenakshi_ta_narration", "gokul_ta_narration"),
+    "te-IN": ("Telugu", "kavitha_te_conversation", "tarun_te_narration"),
+}
 
 # Sarvam charges for every letter (2 rupees for 1,000), so there is a limit on one reading.
 # Each part is paid for only when its turn comes, so stopping early also saves credits.
@@ -45,6 +58,19 @@ def chosen_voice():
     except OSError:  # nothing was chosen yet
         return USUAL_VOICE
     return name if name in VOICES else USUAL_VOICE
+
+
+def voice_for(language):
+    """The user's own choice for Hindi, and a voice like it that is made for any other language."""
+    name = chosen_voice()
+    _, *voices = LANGUAGES.get(language, LANGUAGES[USUAL_LANGUAGE])
+    return voices[name in DEEP] if voices else VOICES[name]
+
+
+def answer_in(language):
+    """The language to answer in: the one that was spoken, or Hindi when Bulbul can't speak that one. Saaras
+    also understands Maithili, Urdu, Nepali and others, but nobody would hear an answer in them."""
+    return language if language in LANGUAGES else USUAL_LANGUAGE
 
 
 def choose_voice(name):
@@ -108,9 +134,9 @@ def to_sound(text, language=USUAL_LANGUAGE):
             headers={"api-subscription-key": key},
             json={
                 "text": text,
-                "language_code": language if language in LANGUAGES else USUAL_LANGUAGE,
+                "language_code": answer_in(language),
                 "model": MODEL,
-                "speaker": VOICES[chosen_voice()],
+                "speaker": voice_for(language),
                 "pace": PACE,
                 "enable_preprocessing": True,  # says numbers and dates the way people do
             },

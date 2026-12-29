@@ -123,5 +123,15 @@ class SarvamChecks(unittest.TestCase):
             speak.to_sound("नमस्ते")
 
 
+
+class LanguageChecks(unittest.TestCase):
+    def test_answers_in_the_spoken_language_with_a_voice_made_for_it(self):
+        with patch.object(speak, "chosen_voice", return_value="Kabir"):  # a deep voice stays a deep one
+            self.assertEqual((speak.answer_in("bn-IN"), speak.voice_for("bn-IN")), ("bn-IN", "arnab_bn_conversation"))
+            self.assertEqual(speak.voice_for("hi-IN"), "kabir_hi_conversational")
+        for unspoken in ("mai-IN", "ur-IN", None):  # understood, but Bulbul can't speak them
+            self.assertEqual(speak.answer_in(unspoken), "hi-IN")
+
+
 if __name__ == "__main__":
     unittest.main()
